@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(Get-ChildItem -Path \"c:\\\\_projects\\\\digital-twin\" -Force)",
+      "Bash(Select-Object Name, PSIsContainer)",
+      "Bash(Get-ChildItem -Path \"c:\\\\_projects\\\\digital-twin\" -Recurse -Directory)",
+      "Bash(Select-Object -First 20)"
+    ]
+  }
+}

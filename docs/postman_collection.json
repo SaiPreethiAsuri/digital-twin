@@ -1,0 +1,816 @@
+{
+  "info": {
+    "_postman_id": "a3a8dd9e-17f8-4f2f-9c6c-8f7d8ea4f1f2",
+    "name": "Adaptive Learning Backend API",
+    "description": "Postman collection for adaptive learning backend (Node.js + MongoDB).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "AUTH",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"learner@example.com\",\n  \"password\": \"Password@123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "pm.test('Status 201 or 409', () => pm.expect([201,409]).to.include(code));",
+                  "if (code === 201) {",
+                  "  const j = pm.response.json();",
+                  "  pm.test('userId exists on create', () => pm.expect(j.userId).to.be.a('string'));",
+                  "  if (j.userId) pm.collectionVariables.set('userId', j.userId);",
+                  "}",
+                  "if (code === 409) {",
+                  "  pm.test('User already exists is acceptable for reruns', () => true);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"learner@example.com\",\n  \"password\": \"Password@123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('userId exists', () => pm.expect(j.userId).to.be.a('string'));",
+                  "if (j.userId) pm.collectionVariables.set('userId', j.userId);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "USER",
+      "item": [
+        {
+          "name": "Initialize User",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{userId}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/user/initialize",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "user",
+                "initialize"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('has isReturningUser', () => pm.expect(j).to.have.property('isReturningUser'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ROADMAP",
+      "item": [
+        {
+          "name": "Create Roadmap",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Backend Adaptive Learning\",\n  \"difficulty\": \"beginner\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/roadmap/preview",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "roadmap",
+                "preview"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 2xx', () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Enroll Roadmap",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"roadmapPreview\": {\n    \"title\": \"Backend Adaptive Learning\",\n    \"steps\": [\n      {\n        \"stepOrder\": 1,\n        \"topics\": [\n          {\n            \"topicId\": \"{{topicId}}\",\n            \"title\": \"Validation Topic\",\n            \"aiRecommendedCategory\": \"video\"\n          }\n        ]\n      }\n    ]\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/roadmap/enroll",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "roadmap",
+                "enroll"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test('roadmapId exists', () => pm.expect(j.roadmapId).to.be.a('string'));",
+                  "if (j.roadmapId) pm.collectionVariables.set('roadmapId', j.roadmapId);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "LEARNING",
+      "item": [
+        {
+          "name": "Fetch Learning Data",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/roadmap/{{roadmapId}}/learning-data?userId={{userId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "roadmap",
+                "{{roadmapId}}",
+                "learning-data"
+              ],
+              "query": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('steps array exists', () => pm.expect(j.steps).to.be.an('array'));",
+                  "if (j.roadmapId) pm.collectionVariables.set('roadmapId', j.roadmapId);",
+                  "const s0 = j.steps && j.steps[0];",
+                  "const t0 = s0 && s0.topics && s0.topics[0];",
+                  "const c0 = t0 && t0.contents && t0.contents[0];",
+                  "if (s0 && s0.stepId) pm.collectionVariables.set('stepId', s0.stepId);",
+                  "if (t0 && t0.topicId) pm.collectionVariables.set('topicId', t0.topicId);",
+                  "if (c0 && c0.contentId) pm.collectionVariables.set('contentId', c0.contentId);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Start Topic",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"roadmapId\": \"{{roadmapId}}\",\n  \"stepId\": \"{{stepId}}\",\n  \"topicId\": \"{{topicId}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/topic/start",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "topic",
+                "start"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('has topicId', () => pm.expect(j.topicId).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Start Content",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"roadmapId\": \"{{roadmapId}}\",\n  \"stepId\": \"{{stepId}}\",\n  \"topicId\": \"{{topicId}}\",\n  \"contentId\": \"{{contentId}}\",\n  \"rankingScore\": 0.83,\n  \"modelUsed\": \"RULE\",\n  \"wasRecommended\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/content/start",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "content",
+                "start"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "pm.test('Status 201 or 404 (missing content prerequisite)', () => pm.expect([201,404]).to.include(code));",
+                  "if (code === 201) {",
+                  "  const j = pm.response.json();",
+                  "  pm.test('interactionId exists', () => pm.expect(j.interactionId).to.be.a('string'));",
+                  "  if (j.interactionId) pm.collectionVariables.set('interactionId', j.interactionId);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "End Content",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"interactionId\": \"{{interactionId}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/content/end",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "content",
+                "end"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "pm.test('Status 200 or 404 (interaction missing)', () => pm.expect([200,404]).to.include(code));",
+                  "if (code === 200) {",
+                  "  const j = pm.response.json();",
+                  "  pm.test('durationSeconds numeric', () => pm.expect(j.durationSeconds).to.be.a('number'));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Submit Topic Result",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"roadmapId\": \"{{roadmapId}}\",\n  \"stepId\": \"{{stepId}}\",\n  \"topicId\": \"{{topicId}}\",\n  \"interactionId\": \"{{interactionId}}\",\n  \"result\": \"PASSED\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/topic/result",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "topic",
+                "result"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "pm.test('Status 200 or 404 (interaction/topic context missing)', () => pm.expect([200,404]).to.include(code));",
+                  "if (code === 200) {",
+                  "  const j = pm.response.json();",
+                  "  pm.test('reward numeric', () => pm.expect(j.reward).to.be.a('number'));",
+                  "  pm.test('has nextRecommendations', () => pm.expect(j.nextRecommendations).to.be.an('array'));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ANALYTICS",
+      "item": [
+        {
+          "name": "User Analytics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/analytics/user/{{userId}}/learning-profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "analytics",
+                "user",
+                "{{userId}}",
+                "learning-profile"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Topic Analytics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/analytics/topic/{{topicId}}/content-effectiveness",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "analytics",
+                "topic",
+                "{{topicId}}",
+                "content-effectiveness"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Global Analytics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/analytics/content/global-effectiveness",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "analytics",
+                "content",
+                "global-effectiveness"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "AI",
+      "item": [
+        {
+          "name": "Study Buddy Scenario Generate",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"topicId\": \"{{topicId}}\",\n  \"question\": \"Generate a real-world scenario to test my understanding.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/ai/study-buddy/chat",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ai",
+                "study-buddy",
+                "chat"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('scenario response shape', () => {",
+                  "  pm.expect(['question','evaluation']).to.include(j.mode);",
+                  "  pm.expect(j.topic).to.be.a('string');",
+                  "  pm.expect(j.scenario).to.be.a('string');",
+                  "  pm.expect(j.hints).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Study Buddy Scenario Evaluate Answer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"topicId\": \"{{topicId}}\",\n  \"userAnswer\": \"I would break the problem into steps, use async handling, validate edge cases, and verify with tests.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/ai/study-buddy/chat",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ai",
+                "study-buddy",
+                "chat"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('evaluation response shape', () => {",
+                  "  pm.expect(j.mode).to.eql('evaluation');",
+                  "  pm.expect(j.evaluation).to.be.an('object');",
+                  "  pm.expect(j.evaluation.score).to.be.a('number');",
+                  "  pm.expect(j.recommendations).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Generate AI Roadmap",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"goal\": \"Learn Node.js in 30 days\",\n  \"availableStudyTime\": \"6 hours/week\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/ai/roadmap/generate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ai",
+                "roadmap",
+                "generate"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const j = pm.response.json();",
+                  "pm.test('has roadmap array', () => pm.expect(j.roadmap).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Get AI Roadmaps By User",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/ai/roadmap/{{userId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "ai",
+                "roadmap",
+                "{{userId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('has roadmaps array', () => pm.expect(j.roadmaps).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "userId",
+      "value": "user_123456",
+      "type": "string"
+    },
+    {
+      "key": "roadmapId",
+      "value": "roadmap_123456",
+      "type": "string"
+    },
+    {
+      "key": "topicId",
+      "value": "topic_intro_backend",
+      "type": "string"
+    },
+    {
+      "key": "stepId",
+      "value": "step_roadmap_123456_1",
+      "type": "string"
+    },
+    {
+      "key": "contentId",
+      "value": "content_intro_backend_video",
+      "type": "string"
+    },
+    {
+      "key": "interactionId",
+      "value": "interaction_123456_abcdef",
+      "type": "string"
+    }
+  ]
+}

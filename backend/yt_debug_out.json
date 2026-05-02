@@ -1,0 +1,48 @@
+{
+  "timestamp": "2026-04-13T02:19:27.874Z",
+  "topic": "What is Prompt Engineering",
+  "results": [
+    {
+      "videoId": "ad79nYk2kEg",
+      "title": "What is Prompt Engineering: A Blueprint Mastery Guide",
+      "channelTitle": "TwinMind Architect Academy",
+      "description": "An immersive deep dive into core concepts for research-level understanding.",
+      "durationSeconds": 940,
+      "viewCount": 154200,
+      "likeCount": 8900,
+      "contentCategory": "visual",
+      "contentType": "video",
+      "contentId": "mock_ad79nYk2kEg_visual",
+      "isMock": true,
+      "rankingScore": 100
+    },
+    {
+      "videoId": "7S_tz1z_5bA",
+      "title": "Conceptual Framework: What is Prompt Engineering Explained",
+      "channelTitle": "The AI Researcher",
+      "description": "Breakdown of first principles and underlying mechanisms.",
+      "durationSeconds": 1200,
+      "viewCount": 45000,
+      "likeCount": 2100,
+      "contentCategory": "conceptual",
+      "contentType": "video",
+      "contentId": "mock_7S_tz1z_5bA_conceptual",
+      "isMock": true,
+      "rankingScore": 100
+    },
+    {
+      "videoId": "SccSCuHhbc0",
+      "title": "Hands-on Implementation: Building What is Prompt Engineering",
+      "channelTitle": "DevTwin Lab",
+      "description": "Step-by-step technical walkthrough and code-along.",
+      "durationSeconds": 1800,
+      "viewCount": 22000,
+      "likeCount": 1500,
+      "contentCategory": "hands-on",
+      "contentType": "hands_on",
+      "contentId": "mock_SccSCuHhbc0_hands-on",
+      "isMock": true,
+      "rankingScore": 100
+    }
+  ]
+}

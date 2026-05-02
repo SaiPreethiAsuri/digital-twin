@@ -1,0 +1,31 @@
+.card {
+  border-radius: var(--radius-xl);
+  padding: var(--spacing-6);
+  /* No harsh borders, minimal pure white lifted look */
+  border: 1px solid rgba(var(--outline-variant), 0); /* Ghost Border transparent */
+}
+
+/* Fallback border for accessibility is 20% opacity of outline-variant if in high contrast modes, controlled later if needed */
+@media (prefers-contrast: more) {
+  .card {
+    border: 1px solid rgba(195, 197, 215, 0.2); 
+  }
+}
+
+.card-lowest {
+  background-color: var(--surface-container-lowest);
+  /* Paper-on-Table effect placed on surface-container */
+}
+
+.card-base {
+  background-color: var(--surface-container-low);
+  /* Secondary zones */
+}
+
+.card-glass {
+  background-color: rgba(250, 248, 255, 0.7); /* var(--surface) at 70% */
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  /* Ambient shadow if floating */
+  box-shadow: 0 40px 40px -20px rgba(0, 63, 177, 0.06);
+}

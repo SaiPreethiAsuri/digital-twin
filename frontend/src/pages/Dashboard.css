@@ -1,0 +1,21 @@
+.dashboard-layout {
+  background-color: var(--background);
+  color: var(--on-surface);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  transition: padding-right 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+body.tuner-open .dashboard-layout {
+  padding-right: 412px; /* 380px panel + 32px gap */
+}
+
+.dashboard-content {
+  padding-top: 8rem; /* pt-32 */
+  padding-bottom: 5rem; /* pb-20 */
+  padding-left: 2rem;
+  padding-right: 2rem;
+  max-width: 1440px;
+  margin-left: auto;
+  margin-right: auto;
+}

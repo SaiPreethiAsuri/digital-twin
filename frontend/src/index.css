@@ -1,0 +1,117 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+
+:root {
+  /* Colors & Surface Philosophy */
+  --surface: #faf8ff;
+  --surface-container-low: #f3f3fe;
+  --surface-container: #ededf8;
+  --surface-container-high: #e7e7f3;
+  --surface-container-lowest: #ffffff;
+  
+  --primary: #4f46e5;
+  --primary-container: #6366f1;
+
+  --secondary: #006a61;
+  --secondary-container: #86f2e4;
+  --tertiary: #694100;
+  
+  --on-surface: #191b23;
+  --on-surface-variant: #434654;
+  --on-primary: #ffffff;
+  --on-secondary-container: #006f66;
+  
+  --error: #ba1a1a;
+  --error-container: #ffdad6;
+  
+  --surface-tint: #1353d8;
+  --outline-variant: #c3c5d7;
+
+  /* Typography scales */
+  --font-display: 'Manrope', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  
+  /* Spacing Scale */
+  --spacing-1: 0.25rem;
+  --spacing-2: 0.5rem;
+  --spacing-3: 1rem;       /* internal padding */
+  --spacing-4: 1.25rem;
+  --spacing-5: 1.5rem;
+  --spacing-6: 2rem;       /* card to card gaps */
+  --spacing-8: 2.75rem;
+  --spacing-10: 3.5rem;
+  --spacing-12: 4rem;      /* page margins */
+
+  /* Roundedness */
+  --radius-sm: 0.5rem;
+  --radius-md: 1rem;
+  --radius-xl: 1.5rem;     /* adaptive cards */
+  --radius-full: 9999px;   /* buttons */
+}
+
+/* Global Reset */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-body);
+  background-color: var(--surface);
+  color: var(--on-surface);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+/* Typography Classes */
+.display-lg {
+  font-size: 3.5rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.headline-md {
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.title-md {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.body-md {
+  font-size: 1rem;
+  color: var(--on-surface-variant);
+}
+
+.body-sm {
+  font-size: 0.875rem;
+}
+
+.label-sm {
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* Layout Grids & Containers */
+.safe-zone {
+  padding: var(--spacing-6) var(--spacing-12);
+  max-width: 1440px;
+  margin: 0 auto;
+}
+
+/* No-Divider Rule - fallback */
+.flex-column-gap {
+  display: flex;
+  flex-direction: column;
+  gap: 1.4rem;
+}

@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Architect Your New Journey - TwinMind</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              "surface-tint": "#1353d8",
+              "surface": "#faf8ff",
+              "surface-bright": "#faf8ff",
+              "on-tertiary": "#ffffff",
+              "on-secondary-fixed-variant": "#005049",
+              "on-error-container": "#93000a",
+              "on-secondary-fixed": "#00201d",
+              "on-tertiary-fixed-variant": "#653e00",
+              "surface-container-lowest": "#ffffff",
+              "surface-container-low": "#f3f3fe",
+              "inverse-surface": "#2e3039",
+              "on-primary-container": "#d4dcff",
+              "on-background": "#191b23",
+              "background": "#faf8ff",
+              "error": "#ba1a1a",
+              "error-container": "#ffdad6",
+              "surface-container-highest": "#e2e1ed",
+              "secondary-container": "#86f2e4",
+              "on-tertiary-fixed": "#2a1700",
+              "on-surface-variant": "#434654",
+              "on-primary-fixed-variant": "#003dab",
+              "secondary-fixed": "#89f5e7",
+              "secondary-fixed-dim": "#6bd8cb",
+              "primary": "#003fb1",
+              "surface-container-high": "#e7e7f3",
+              "tertiary-fixed-dim": "#ffb95f",
+              "tertiary-fixed": "#ffddb8",
+              "outline": "#737686",
+              "surface-variant": "#e2e1ed",
+              "secondary": "#006a61",
+              "inverse-primary": "#b5c4ff",
+              "surface-dim": "#d9d9e4",
+              "primary-container": "#1a56db",
+              "on-secondary": "#ffffff",
+              "on-tertiary-container": "#ffd6a8",
+              "on-primary": "#ffffff",
+              "primary-fixed": "#dbe1ff",
+              "inverse-on-surface": "#f0f0fb",
+              "surface-container": "#ededf8",
+              "primary-fixed-dim": "#b5c4ff",
+              "on-primary-fixed": "#00174d",
+              "tertiary-container": "#895600",
+              "on-secondary-container": "#006f66",
+              "on-error": "#ffffff",
+              "on-surface": "#191b23",
+              "outline-variant": "#c3c5d7",
+              "tertiary": "#694100"
+            },
+            fontFamily: {
+              "headline": ["Manrope"],
+              "body": ["Inter"],
+              "label": ["Inter"]
+            },
+            borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+          },
+        },
+      }
+    </script>
+<style>
+      .material-symbols-outlined {
+        font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      }
+      body {
+        font-family: 'Inter', sans-serif;
+      }
+      h1, h2, h3, .font-headline {
+        font-family: 'Manrope', sans-serif;
+      }
+      .glass-card {
+        background: rgba(255, 255, 255, 0.7);
+        backdrop-filter: blur(24px);
+      }
+    </style>
+</head>
+<body class="bg-surface text-on-surface selection:bg-primary-fixed-dim">
+<!-- Top Navigation Bar -->
+<nav class="w-full top-0 z-50 bg-[#faf8ff] dark:bg-slate-950 font-['Manrope'] antialiased">
+<div class="flex justify-between items-center px-12 py-4 max-w-[1440px] mx-auto bg-[#f3f3fe] dark:bg-slate-900">
+<div class="text-2xl font-bold tracking-tight text-[#191b23] dark:text-slate-100">TwinMind</div>
+<div class="hidden md:flex items-center gap-8">
+<a class="text-[#191b23]/70 dark:text-slate-400 hover:text-[#1A56DB] transition-colors" href="#">Dashboard</a>
+<a class="text-[#191b23]/70 dark:text-slate-400 hover:text-[#1A56DB] transition-colors" href="#">Analytics</a>
+<a class="text-[#191b23]/70 dark:text-slate-400 hover:text-[#1A56DB] transition-colors" href="#">My Profile</a>
+<a class="text-[#191b23]/70 dark:text-slate-400 hover:text-[#1A56DB] transition-colors" href="#">Logout</a>
+</div>
+<div class="flex items-center gap-4">
+<button class="p-2 text-[#191b23]/70 hover:bg-[#f3f3fe] dark:hover:bg-slate-800 rounded-lg transition-all active:scale-95 duration-150">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="p-2 text-[#191b23]/70 hover:bg-[#f3f3fe] dark:hover:bg-slate-800 rounded-lg transition-all active:scale-95 duration-150">
+<span class="material-symbols-outlined">settings</span>
+</button>
+<div class="w-10 h-10 rounded-full bg-surface-container-high flex items-center justify-center overflow-hidden border-2 border-primary-container/20">
+<img alt="User avatar" class="w-full h-full object-cover" data-alt="Professional male user portrait avatar" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAFKC_dglyglQ1yQz0922oKFCWjZ84TEZgjghA_bW3saQKu9KEvALzRstTiuE7ZYwMDjA8yrCY_DZo3ayJPhKyeau_jlS4yZ4elJgqTuYuPwS7ymneQljyzmlM2ABc4pXjYEqTEVwZiTcs1iwbkYgCWCZWSPw7BEOK-cEECTpHQDXWgGqsVALIlikaHPcr4d9RcrM_bLOumaVZQz4vN65sQjS9cXKJH4Y1hNSLs-yMx8TbnWN3R3rQVkE68YxUonz-oWWfDM0Sv6TU"/>
+</div>
+</div>
+</div>
+</nav>
+<!-- Main Content Canvas -->
+<main class="max-w-[1440px] mx-auto px-12 py-12 md:py-20 min-h-screen">
+<!-- Hero Section: Architect Header & Input -->
+<section class="max-w-4xl mx-auto text-center mb-16">
+<h1 class="text-5xl md:text-6xl font-extrabold tracking-tight text-on-surface mb-6 leading-tight">
+                Architect Your <span class="text-primary">New Journey</span>
+</h1>
+<p class="text-lg text-on-surface-variant mb-12 max-w-2xl mx-auto font-body">
+                Define your destination. TwinMind's cognitive engine will structure the most efficient path to mastery based on your current knowledge.
+            </p>
+<div class="relative group">
+<div class="absolute -inset-1 bg-gradient-to-r from-primary to-primary-container rounded-full blur opacity-15 group-focus-within:opacity-30 transition duration-1000"></div>
+<div class="relative flex flex-col md:flex-row gap-4 p-2 bg-surface-container-lowest rounded-full shadow-sm">
+<div class="flex-grow flex items-center px-6 py-2">
+<span class="material-symbols-outlined text-primary mr-3" style="font-variation-settings: 'FILL' 1;">architecture</span>
+<input class="w-full bg-transparent border-none focus:ring-0 text-on-surface placeholder:text-outline text-lg py-2 font-body" placeholder="What do you want to master today? (e.g., Python for Data Science)" type="text"/>
+</div>
+<button class="bg-gradient-to-br from-primary to-primary-container text-on-primary px-8 py-4 rounded-full font-semibold text-base flex items-center justify-center gap-2 hover:shadow-lg hover:shadow-primary/20 transition-all active:scale-95 duration-150">
+<span>Generate Roadmap</span>
+<span class="material-symbols-outlined">auto_awesome</span>
+</button>
+</div>
+</div>
+</section>
+<!-- Generated Preview Section -->
+<section class="max-w-5xl mx-auto">
+<div class="flex items-center justify-between mb-10">
+<div class="flex items-center gap-3">
+<span class="px-3 py-1 bg-secondary-container text-on-secondary-container rounded-full text-xs font-bold uppercase tracking-wider">Preview State</span>
+<h2 class="text-2xl font-bold text-on-surface">Curated Path Structure</h2>
+</div>
+<div class="flex gap-2">
+<button class="p-2 rounded-lg hover:bg-surface-container transition-colors">
+<span class="material-symbols-outlined text-outline">tune</span>
+</button>
+<button class="p-2 rounded-lg hover:bg-surface-container transition-colors">
+<span class="material-symbols-outlined text-outline">share</span>
+</button>
+</div>
+</div>
+<!-- Asymmetric Roadmap Layout -->
+<div class="relative space-y-12">
+<!-- Visual Connection Line -->
+<div class="absolute left-8 top-10 bottom-10 w-0.5 bg-gradient-to-b from-primary via-secondary to-tertiary-fixed-dim opacity-20 hidden md:block"></div>
+<!-- Step 1 -->
+<div class="flex flex-col md:flex-row gap-8 items-start relative group">
+<div class="flex-shrink-0 w-16 h-16 rounded-2xl bg-primary text-on-primary flex items-center justify-center font-bold text-xl z-10 shadow-lg shadow-primary/10 transition-transform group-hover:scale-110">
+                        1
+                    </div>
+<div class="flex-grow bg-surface-container-lowest p-8 rounded-3xl transition-all duration-300 border border-transparent hover:border-primary-container/20 group-hover:translate-x-2">
+<div class="flex items-center justify-between mb-4">
+<h3 class="text-xl font-bold text-on-surface">Foundations &amp; Core Principles</h3>
+<span class="text-sm font-medium text-primary bg-primary-fixed px-3 py-1 rounded-full">3 Modules</span>
+</div>
+<p class="text-on-surface-variant font-body leading-relaxed max-w-2xl">
+                            Establishing the fundamental syntax, logic, and environment setup required for the journey. This layer focuses on building a "Mental Map" of the ecosystem.
+                        </p>
+</div>
+</div>
+<!-- Step 2 -->
+<div class="flex flex-col md:flex-row-reverse gap-8 items-start relative group">
+<div class="flex-shrink-0 w-16 h-16 rounded-2xl bg-secondary text-on-secondary flex items-center justify-center font-bold text-xl z-10 shadow-lg shadow-secondary/10 transition-transform group-hover:scale-110">
+                        2
+                    </div>
+<div class="flex-grow bg-surface-container-low p-8 rounded-3xl transition-all duration-300 border border-transparent hover:border-secondary/20 group-hover:-translate-x-2">
+<div class="flex items-center justify-between mb-4">
+<h3 class="text-xl font-bold text-on-surface">Intermediate Architecture &amp; Optimization</h3>
+<span class="text-sm font-medium text-secondary bg-secondary-fixed px-3 py-1 rounded-full">5 Modules</span>
+</div>
+<p class="text-on-surface-variant font-body leading-relaxed max-w-2xl">
+                            Moving beyond basics into complex data structures, algorithmic efficiency, and professional workflows. This is where technical proficiency is solidified.
+                        </p>
+</div>
+</div>
+<!-- Step 3 -->
+<div class="flex flex-col md:flex-row gap-8 items-start relative group">
+<div class="flex-shrink-0 w-16 h-16 rounded-2xl bg-tertiary text-on-tertiary flex items-center justify-center font-bold text-xl z-10 shadow-lg shadow-tertiary/10 transition-transform group-hover:scale-110">
+                        3
+                    </div>
+<div class="flex-grow bg-surface-container-lowest p-8 rounded-3xl transition-all duration-300 border border-transparent hover:border-tertiary/20 group-hover:translate-x-2">
+<div class="flex items-center justify-between mb-4">
+<h3 class="text-xl font-bold text-on-surface">Advanced Concepts &amp; Scaling</h3>
+<span class="text-sm font-medium text-tertiary bg-tertiary-fixed px-3 py-1 rounded-full">4 Modules</span>
+</div>
+<p class="text-on-surface-variant font-body leading-relaxed max-w-2xl">
+                            Specialized topics including security, performance at scale, and advanced theoretical frameworks that differentiate experts from practitioners.
+                        </p>
+</div>
+</div>
+<!-- Step 4 -->
+<div class="flex flex-col md:flex-row-reverse gap-8 items-start relative group">
+<div class="flex-shrink-0 w-16 h-16 rounded-2xl bg-on-background text-surface flex items-center justify-center font-bold text-xl z-10 shadow-lg shadow-on-background/10 transition-transform group-hover:scale-110">
+                        4
+                    </div>
+<div class="flex-grow bg-surface-container-low p-8 rounded-3xl transition-all duration-300 border border-transparent hover:border-on-surface-variant/20 group-hover:-translate-x-2">
+<div class="flex items-center justify-between mb-4">
+<h3 class="text-xl font-bold text-on-surface">Real-world Project &amp; Synthesis</h3>
+<span class="text-sm font-medium text-on-surface bg-surface-container-highest px-3 py-1 rounded-full">Capstone</span>
+</div>
+<p class="text-on-surface-variant font-body leading-relaxed max-w-2xl">
+                            The ultimate test of mastery. Application of all previous modules to a complex, multi-faceted challenge that mirrors professional environments.
+                        </p>
+</div>
+</div>
+</div>
+<!-- Final CTA -->
+<div class="mt-20 p-1 bg-gradient-to-r from-primary/20 via-secondary/20 to-tertiary/20 rounded-[2rem]">
+<div class="bg-surface-container-lowest p-10 rounded-[1.9rem] flex flex-col md:flex-row items-center justify-between gap-8 text-center md:text-left">
+<div>
+<h3 class="text-2xl font-bold text-on-surface mb-2">Ready to initiate this path?</h3>
+<p class="text-on-surface-variant">TwinMind is preparing 12 intensive modules with interactive lab environments.</p>
+</div>
+<button class="whitespace-nowrap bg-primary text-on-primary px-10 py-4 rounded-full font-bold text-lg hover:bg-primary-container transition-colors shadow-lg shadow-primary/20 active:scale-95 duration-150">
+                        Confirm &amp; Start Learning
+                    </button>
+</div>
+</div>
+</section>
+</main>
+<!-- Footer -->
+<footer class="w-full py-10 border-t border-[#f3f3fe] dark:border-slate-800 bg-[#faf8ff] dark:bg-slate-950">
+<div class="flex flex-col md:flex-row justify-between items-center px-12 max-w-[1440px] mx-auto gap-4 font-['Inter'] text-sm text-[#191b23]/60 dark:text-slate-500">
+<div>© 2024 TwinMind. The Cognitive Sanctuary.</div>
+<div class="flex flex-wrap justify-center gap-6">
+<a class="hover:text-[#1A56DB] transition-colors hover:underline decoration-2 underline-offset-4" href="#">Privacy Policy</a>
+<a class="hover:text-[#1A56DB] transition-colors hover:underline decoration-2 underline-offset-4" href="#">Terms of Service</a>
+<a class="hover:text-[#1A56DB] transition-colors hover:underline decoration-2 underline-offset-4" href="#">Help Center</a>
+<a class="hover:text-[#1A56DB] transition-colors hover:underline decoration-2 underline-offset-4" href="#">Contact Support</a>
+</div>
+</div>
+</footer>
+</body></html>

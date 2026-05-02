@@ -1,0 +1,416 @@
+.create-roadmap-container {
+  max-width: 1440px;
+  margin: 0 auto;
+}
+
+.create-hero {
+  max-width: 56rem;
+  margin: 0 auto 4rem;
+  text-align: center;
+}
+
+.hero-title {
+  font-family: var(--font-display);
+  font-size: 3.5rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  color: var(--on-surface);
+  margin-bottom: 1.5rem;
+}
+
+@media (min-width: 768px) {
+  .hero-title {
+    font-size: 3.75rem;
+  }
+}
+
+.hero-subtitle {
+  font-size: 1.125rem;
+  color: var(--on-surface-variant);
+  margin-bottom: 3rem;
+  max-width: 42rem;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.search-wrapper {
+  position: relative;
+}
+
+.search-glow {
+  position: absolute;
+  inset: -0.25rem;
+  background: linear-gradient(to right, var(--primary), var(--primary-container));
+  border-radius: 9999px;
+  filter: blur(8px);
+  opacity: 0.15;
+  transition: opacity 1s;
+}
+
+.search-wrapper:focus-within .search-glow {
+  opacity: 0.3;
+}
+
+.search-bar {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 0.5rem;
+  background-color: var(--surface-container-lowest);
+  border-radius: 9999px;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+}
+
+@media (min-width: 768px) {
+  .search-bar {
+    flex-direction: row;
+  }
+}
+
+.search-input-area {
+  flex-grow: 1;
+  display: flex;
+  align-items: center;
+  padding: 0.5rem 1.5rem;
+}
+
+.search-icon {
+  margin-right: 0.75rem;
+  font-variation-settings: 'FILL' 1;
+}
+
+.search-input {
+  width: 100%;
+  background-color: transparent;
+  border: none;
+  font-size: 1.125rem;
+  color: var(--on-surface);
+  padding: 0.5rem 0;
+}
+
+.search-input:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.search-input::placeholder {
+  color: var(--outline);
+}
+
+.generate-btn {
+  background: linear-gradient(to bottom right, var(--primary), var(--primary-container));
+  color: var(--on-primary);
+  padding: 1rem 2rem;
+  border-radius: 9999px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  transition: all 0.15s;
+  border: none;
+  cursor: pointer;
+}
+
+.generate-btn:hover {
+  box-shadow: 0 10px 15px -3px rgba(0, 63, 177, 0.2);
+}
+
+.generate-btn:active {
+  transform: scale(0.95);
+}
+
+/* Preview Section Overhaul */
+.preview-section {
+  max-width: 80rem;
+  margin: 4rem auto;
+  padding: 4rem 2rem;
+  background-image: 
+    linear-gradient(var(--surface-container-low) 1px, transparent 1px),
+    linear-gradient(90deg, var(--surface-container-low) 1px, transparent 1px);
+  background-size: 40px 40px;
+  border-radius: 3rem;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--outline-variant);
+}
+
+.preview-header {
+  text-align: center;
+  margin-bottom: 6rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.preview-badge {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  padding: 0.5rem 1.25rem;
+  border-radius: 9999px;
+  font-weight: 800;
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.preview-title {
+  font-family: var(--font-display);
+  font-size: 2.5rem;
+  font-weight: 800;
+  color: var(--on-surface);
+  line-height: 1.2;
+}
+
+.roadmap-steps-container {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4rem;
+  padding-bottom: 5rem;
+}
+
+/* The central fiber optic line */
+.roadmap-journey-path {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    var(--primary) 10%,
+    var(--secondary) 50%,
+    var(--tertiary) 90%,
+    transparent
+  );
+  transform: translateX(-50%);
+  opacity: 0.3;
+  box-shadow: 0 0 15px var(--primary);
+}
+
+.roadmap-step-wrapper {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  position: relative;
+  z-index: 10;
+}
+
+.stagger-left {
+  justify-content: flex-start;
+  padding-right: 50%;
+}
+
+.stagger-right {
+  justify-content: flex-end;
+  padding-left: 50%;
+}
+
+/* The dot on the main path */
+.milestone-node {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 2.5rem;
+  height: 2.5rem;
+  background: var(--surface);
+  border: 3px solid var(--primary);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+  box-shadow: 0 0 20px rgba(0, 63, 177, 0.4);
+}
+
+.node-pulse {
+  position: absolute;
+  inset: -6px;
+  border: 2px solid var(--primary);
+  border-radius: 50%;
+  opacity: 0;
+  animation: nodePulse 2s infinite;
+}
+
+@keyframes nodePulse {
+  0% { transform: scale(0.8); opacity: 0.8; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+
+.milestone-number {
+  font-weight: 800;
+  font-size: 1rem;
+  color: var(--primary);
+}
+
+/* Premium Card Design */
+.step-card {
+  width: 90%;
+  max-width: 32rem;
+  background: rgba(var(--surface-container-lowest-rgb, 255, 255, 255), 0.7);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  padding: 2.5rem;
+  border-radius: 2rem;
+  border: 1px solid rgba(var(--primary-rgb), 0.15);
+  box-shadow: 
+    0 10px 30px -10px rgba(0, 0, 0, 0.1),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.4);
+  transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.stagger-left .step-card {
+  margin-right: 3rem;
+}
+
+.stagger-right .step-card {
+  margin-left: 3rem;
+}
+
+.step-card:hover {
+  transform: translateY(-10px) scale(1.02);
+  border-color: var(--primary);
+  box-shadow: 0 20px 40px -15px rgba(0, 63, 177, 0.2);
+}
+
+.step-card-header {
+  margin-bottom: 2rem;
+}
+
+.step-meta-badge {
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: 0.5rem;
+  display: block;
+}
+
+.step-card-title {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: var(--on-surface);
+  line-height: 1.2;
+}
+
+.step-topics-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.topic-sub-node {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  background: var(--surface-container);
+  border-radius: 1rem;
+  transition: background 0.2s;
+}
+
+.topic-sub-node:hover {
+  background: var(--primary-container);
+}
+
+.topic-icon {
+  font-size: 1.25rem !important;
+  color: var(--primary);
+  opacity: 0.8;
+}
+
+.topic-name {
+  font-weight: 600;
+  color: var(--on-surface);
+  font-size: 0.95rem;
+}
+
+.step-footer {
+  display: flex;
+  gap: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--outline-variant);
+}
+
+.step-stat {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--on-surface-variant);
+}
+
+.step-stat .material-symbols-outlined {
+  font-size: 1.1rem !important;
+  color: var(--secondary);
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.8s ease-out forwards;
+}
+
+/* Final CTA Styling */
+.final-cta-wrapper {
+  margin-top: 8rem;
+  padding: 4rem;
+  background: var(--surface-container-high);
+  border-radius: 3rem;
+  text-align: center;
+  border: 2px dashed var(--primary-container);
+}
+
+.cta-title {
+  font-family: var(--font-display);
+  font-size: 2.25rem;
+  font-weight: 800;
+  margin-bottom: 1rem;
+}
+
+.cta-confirm-btn {
+  margin-top: 2rem;
+  background: linear-gradient(to right, var(--primary), var(--secondary));
+  padding: 1.25rem 4rem;
+  font-size: 1.25rem;
+  box-shadow: 0 15px 30px rgba(0, 63, 177, 0.3);
+}
+
+/* Responsive Fixes */
+@media (max-width: 1024px) {
+  .roadmap-journey-path {
+    left: 2.5rem;
+    transform: none;
+  }
+  
+  .stagger-left, .stagger-right {
+    padding: 0 0 0 5rem;
+    justify-content: flex-start;
+  }
+  
+  .stagger-left .step-card, .stagger-right .step-card {
+    margin: 0;
+    width: 100%;
+    max-width: none;
+  }
+  
+  .milestone-node {
+    left: 2.5rem;
+    transform: translateY(-50%) translateX(-50%);
+  }
+}
+
