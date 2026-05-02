@@ -14,7 +14,7 @@ router.get("/:userId", async (req, res) => {
     const { getUserStats } = require("../utils/userStats.util");
 
     // 🎯 Detect target topic (Either from request query or latest interaction)
-    const targetTopicId = req.query.topicId;
+    const targetTopicId = (req.query.topicId && req.query.topicId !== "undefined" && req.query.topicId !== "null") ? req.query.topicId : null;
     let latestProgress;
     
     if (targetTopicId) {
@@ -25,11 +25,25 @@ router.get("/:userId", async (req, res) => {
 
     const roadmapId = latestProgress?.roadmapId || "bootstrap_roadmap";
 
-    const [logs, user, stats] = await Promise.all([
-      RewardLog.find({ userId }).sort({ createdAt: -1 }).limit(10).lean(),
+    // 🏆 RESILIENT FETCH: Try topic-specific logs first, fallback to user's global recent logs
+    let logs = [];
+    if (targetTopicId) {
+        logs = await RewardLog.find({ userId, topicId: targetTopicId }).sort({ createdAt: -1 }).limit(10).lean();
+    }
+    
+    if (logs.length === 0) {
+        logs = await RewardLog.find({ userId }).sort({ createdAt: -1 }).limit(10).lean();
+    }
+
+    const [user, stats] = await Promise.all([
       User.findOne({ userId }).select("confusionLevel confusionTopics clarityTopics").lean(),
       getUserStats(userId, roadmapId)
     ]);
+
+    const { getTopicTitleMap } = require("../utils/userStats.util");
+    const confusionIds = user?.confusionTopics?.slice(-5) || [];
+    const clarityIds = user?.clarityTopics?.slice(-5) || [];
+    const titleMap = await getTopicTitleMap([...confusionIds, ...clarityIds]);
 
     // 🔥 Detect Strategic Pivot for the active topic
     const activeTopicId = latestProgress?.topicId;
@@ -52,8 +66,8 @@ router.get("/:userId", async (req, res) => {
         confusionCount: user?.confusionTopics?.length || 0,
         clarityCount: user?.clarityTopics?.length || 0,
         recentTopics: {
-          confusion: user?.confusionTopics?.slice(-5) || [],
-          clarity: user?.clarityTopics?.slice(-5) || []
+          confusion: confusionIds.map(id => titleMap[id] || id),
+          clarity: clarityIds.map(id => titleMap[id] || id)
         },
         stats: {
           masteryScore: stats.masteryScore,

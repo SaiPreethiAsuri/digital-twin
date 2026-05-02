@@ -24,48 +24,36 @@ export const Roadmap: React.FC = () => {
       const response = await fetch(`http://localhost:5000/api/roadmap/${effectiveId}/learning-data?userId=${userId}`);
       const data = await response.json();
       if (response.ok) {
+        const incompleteStepIdx = data.steps.findIndex((s: any) => s.status !== 'COMPLETED');
+        const nextStepIdx = incompleteStepIdx !== -1 ? incompleteStepIdx : 0;
+        const stepTopics = data.steps[nextStepIdx]?.topics || [];
+        const firstIncompleteTopic = stepTopics.findIndex((t: any) => t.progress?.status !== 'COMPLETED');
+        const newTopicIdx = firstIncompleteTopic !== -1 ? firstIncompleteTopic : 0;
+
         setRoadmap(data);
 
-        // Success Reveal Logic: If this was a simulation success, stay on the topic for a moment
         if (isSim) {
-             // We don't change the active indices yet, just let the state update so the tickmark shows
-             console.log("[Roadmap] Simulation sync detected. Revealing tickmark...");
-             
-             setTimeout(() => {
-                const incompleteStepIdx = data.steps.findIndex((s: any) => s.status !== 'COMPLETED');
-                const nextStepIdx = incompleteStepIdx !== -1 ? incompleteStepIdx : 0;
-                setActiveStepIdx(nextStepIdx);
+          const currentTopicProgress = stepTopics[newTopicIdx]?.progress;
+          const isPivot = currentTopicProgress?.lastAttemptResult === 'FAILED' ||
+                          currentTopicProgress?.lastAttemptResult === 'STRENGTHENING';
 
-                 const stepTopics = data.steps[nextStepIdx]?.topics || [];
-                 const firstIncompleteTopic = stepTopics.findIndex((t: any) => t.progress?.status !== 'COMPLETED');
-                 const newTopicIdx = firstIncompleteTopic !== -1 ? firstIncompleteTopic : 0;
-                 setActiveTopicIdx(newTopicIdx);
-
-                 // 🍞 PIVOT TOASTER DETECTION
-                 const currentTopicProgress = stepTopics[newTopicIdx]?.progress;
-                 if (currentTopicProgress?.lastAttemptResult === 'FAILED' || currentTopicProgress?.lastAttemptResult === 'STRENGTHENING') {
-                     setShowPivotToast(true);
-                     setTimeout(() => setShowPivotToast(false), 6000);
-                 }
-
-                 // 🚀 FORCE HIGHLIGHT SYNC (PIVOT HOOK)
-                 if (forceEffectiveId) {
-                    const topicContents = stepTopics[newTopicIdx]?.contents || [];
-                    const foundIdx = topicContents.findIndex((c: any) => c.contentId === forceEffectiveId);
-                    if (foundIdx !== -1) {
-                         console.log(`[Roadmap] 🎯 FORCING HIGHLIGHT JUMP to index: ${foundIdx}`);
-                         setSelectedContentIdx(foundIdx);
-                    }
-                 }
-              }, 1200); // 🏆 Success Reveal Pause
-        } else {
-            const incompleteStepIdx = data.steps.findIndex((s: any) => s.status !== 'COMPLETED');
-            const nextStepIdx = incompleteStepIdx !== -1 ? incompleteStepIdx : 0;
+          if (isPivot) {
+            // Show toast immediately — no delay for failure/strengthening
+            setShowPivotToast(true);
+            setTimeout(() => setShowPivotToast(false), 6000);
+            // Update indices immediately so the pivot content is visible right away
             setActiveStepIdx(nextStepIdx);
-
-            const stepTopics = data.steps[nextStepIdx]?.topics || [];
-            const firstIncompleteTopic = stepTopics.findIndex((t: any) => t.progress?.status !== 'COMPLETED');
-            setActiveTopicIdx(firstIncompleteTopic !== -1 ? firstIncompleteTopic : 0);
+            setActiveTopicIdx(newTopicIdx);
+          } else {
+            // SUCCESS: brief pause so the completion tick-mark is visible before advancing
+            setTimeout(() => {
+              setActiveStepIdx(nextStepIdx);
+              setActiveTopicIdx(newTopicIdx);
+            }, 1200);
+          }
+        } else {
+          setActiveStepIdx(nextStepIdx);
+          setActiveTopicIdx(newTopicIdx);
         }
       }
     } catch (err) {
@@ -107,9 +95,8 @@ export const Roadmap: React.FC = () => {
 
 
 
-  useEffect(() => {
-    setSelectedContentIdx(0);
-  }, [activeStepIdx, activeTopicIdx]);
+  // Content selection is handled entirely by the effect below (auto-select via pathLabel/isEffective)
+  // No blind reset to 0 here — that caused a flash before the correct index was set.
 
 
   useEffect(() => {

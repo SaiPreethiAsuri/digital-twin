@@ -166,18 +166,19 @@ const searchYouTubeOptimized = async (topicTitle, contentCategory, roadmapTitle 
       try {
         const Content = require("../../models/Content");
         const actualId = (typeof selectedVideo.id === 'string') ? selectedVideo.id : (selectedVideo.id?.videoId || selectedVideo.id || "unknown");
-        const contentId = `yt_${actualId}_${keyword.replace(/\s+/g, '_')}`;
-        
+        const _ct = contentCategory || "visual";
+        const contentId = `yt_${actualId}_${keyword.replace(/\s+/g, '_')}_${_ct}`;
+
         await Content.findOneAndUpdate(
           { contentId },
           {
             contentId,
-            videoId: actualId, // Explicitly store raw ID
+            videoId: actualId,
             topicId,
             title: selectedVideo.snippet?.title || selectedVideo.title,
             contentLink: `https://www.youtube.com/watch?v=${actualId}`,
-            contentType: contentCategory || style || "visual", 
-            contentCategory: contentCategory || style || "visual",
+            contentType: _ct,
+            contentCategory: _ct,
             metadata: { 
               channel: selectedVideo.snippet?.channelTitle || "",
               thumbnails: selectedVideo.snippet?.thumbnails || {}
@@ -201,9 +202,9 @@ const searchYouTubeOptimized = async (topicTitle, contentCategory, roadmapTitle 
     const actualId = (typeof selectedVideo.id === 'string') ? selectedVideo.id : (selectedVideo.id?.videoId || selectedVideo.id || "unknown");
 
     const verifiedContent = {
-        id: actualId, 
-        videoId: actualId, // Explicitly store raw ID
-        contentId: `yt_${actualId}_${keyword.replace(/\s+/g, '_')}`,
+        id: actualId,
+        videoId: actualId,
+        contentId: `yt_${actualId}_${keyword.replace(/\s+/g, '_')}_${contentCategory}`,
         topicId,
         roadmapId: "", 
         searchKeyword: keyword,

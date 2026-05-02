@@ -80,12 +80,12 @@ const getUserStats = async (userId, roadmapId, session = null) => {
   const masteryScore = overallSuccessRate;
 
   // Solve topic titles for clarity/confusion arrays
-  const Topic = require("../../models/Topic");
-  const allTopicIds = [...(user?.clarityTopics || []), ...(user?.confusionTopics || [])];
-  const topicDetails = await Topic.find({ topicId: { $in: allTopicIds } }).select("topicId topicTitle").lean();
-  
-  const topicTitleMap = {};
-  topicDetails.forEach(t => topicTitleMap[t.topicId] = t.topicTitle);
+  const recentTopics = {
+      confusion: user?.confusionTopics || [],
+      clarity: user?.clarityTopics || []
+  };
+
+  const topicTitleMap = await getTopicTitleMap([...recentTopics.confusion, ...recentTopics.clarity]);
 
   return {
     totalAttempts,
@@ -97,11 +97,23 @@ const getUserStats = async (userId, roadmapId, session = null) => {
     diversityScore,
     confusionLevel: user?.confusionLevel || 0,
     recentTopics: {
-        confusion: (user?.confusionTopics || []).map(id => topicTitleMap[id] || id),
-        clarity: (user?.clarityTopics || []).map(id => topicTitleMap[id] || id)
+        confusion: recentTopics.confusion.map(id => topicTitleMap[id] || id),
+        clarity: recentTopics.clarity.map(id => topicTitleMap[id] || id)
     }
   };
 };
 
-module.exports = { getUserStats };
+/**
+ * Helper to resolve topic IDs to Titles
+ */
+const getTopicTitleMap = async (topicIds) => {
+    if (!topicIds || topicIds.length === 0) return {};
+    const Topic = require("../../models/Topic");
+    const topicDocs = await Topic.find({ topicId: { $in: topicIds } }).select("topicId topicTitle").lean();
+    const map = {};
+    topicDocs.forEach(t => { map[t.topicId] = t.topicTitle; });
+    return map;
+};
+
+module.exports = { getUserStats, getTopicTitleMap };
 

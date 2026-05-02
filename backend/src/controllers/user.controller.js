@@ -324,14 +324,20 @@ const getUserAnalytics = async (req, res) => {
         activityData.push({
             day: d.toLocaleDateString('en-US', { weekday: 'short' }),
             count: dayInteractions.length,
-            duration: Math.round(dayInteractions.reduce((acc, int) => acc + (int.durationSeconds || 0), 0) / 60)
+            duration: Math.round(dayInteractions.reduce((acc, int) => acc + (int.durationSeconds || 0), 0) / 60),
+            durationHours: Math.round((dayInteractions.reduce((acc, int) => acc + (int.durationSeconds || 0), 0) / 3600) * 10) / 10
         });
     }
 
+    const { getTopicTitleMap } = require("../utils/userStats.util");
+    const recentConfusionIds = user?.confusionTopics?.slice(-10) || [];
+    const recentClarityIds  = user?.clarityTopics?.slice(-10)  || [];
+    const topicTitleMap = await getTopicTitleMap([...recentConfusionIds, ...recentClarityIds]);
+
     const profile = {
         recentTopics: {
-           confusion: user?.confusionTopics?.slice(-5) || [],
-           clarity: user?.clarityTopics?.slice(-5) || []
+           confusion: recentConfusionIds.map(id => topicTitleMap[id] || id),
+           clarity:   recentClarityIds.map(id  => topicTitleMap[id] || id)
         }
     };
 

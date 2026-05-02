@@ -4,6 +4,8 @@ import './Analytics.css';
 export const Analytics: React.FC = () => {
   const [analytics, setAnalytics] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [activityPage, setActivityPage] = useState(0);
+  const ACTIVITY_PAGE_SIZE = 5;
 
   useEffect(() => {
     const fetchData = async () => {
@@ -121,81 +123,97 @@ export const Analytics: React.FC = () => {
           </div>
         </div>
 
-        {/* 🚀 NEW: Growth Insights Card */}
-        <div className="stat-card shadow-glow-sm bg-gradient-to-br from-primary-900 to-black border-accent">
-           <div>
-              <span className="stat-type text-accent">Growth Insight</span>
-              {summary.lastReward ? (
-                <div className="mt-3">
-                   <h4 className="text-white text-[1.1rem] font-bold">
-                      {summary.lastReward.reward > 0 ? 'Mastery Boost' : 'Learning Lesson'}
-                   </h4>
-                   <p className="text-[0.8rem] opacity-80 mt-2 leading-relaxed">
-                      Your last <strong>{summary.lastReward.contentType?.replace('_', ' ')}</strong> session contributed 
-                      <span className="text-accent fw-black mx-1">+{summary.lastReward.masteryContribution?.toFixed(3)}</span> 
-                      to your global expertise.
-                   </p>
-                   <div className="mt-4 p-3 rounded bg-white bg-opacity-5 border border-white border-opacity-10">
-                      <div className="flex items-center text-[0.7rem] font-bold">
-                         <span className="material-symbols-outlined text-accent mr-2 icon-xs">psychology_alt</span>
-                         PEDAGOGICAL FEEDBACK
-                      </div>
-                      <p className="text-[0.75rem] mt-2 italic opacity-90">
-                         {summary.lastReward.reward > 0.8 
-                            ? "High efficiency detected. You are resonating well with this content style."
-                            : "Steady progress. Consider exploring a secondary style to deepen your conceptual anchor."}
-                      </p>
-                   </div>
+        {/* Growth Insights Card */}
+        <div className="stat-card growth-insight-card">
+          <div className="gi-header">
+            <span className="material-symbols-outlined gi-header-icon">auto_graph</span>
+            <span className="gi-header-label">Growth Insight</span>
+          </div>
+          {summary.lastReward ? (
+            <>
+              <div className="gi-title">
+                {summary.lastReward.reward > 0 ? 'Mastery Boost' : 'Learning Lesson'}
+              </div>
+              <div className="gi-stat-row">
+                <span className="gi-style-tag">{summary.lastReward.contentType?.replace('_', ' ') || 'visual'}</span>
+                <span className="gi-contribution">
+                  <span className="gi-contribution-sign">+</span>
+                  {summary.lastReward.masteryContribution?.toFixed(3)}
+                </span>
+                <span className="gi-contribution-label">to expertise</span>
+              </div>
+              <div className="gi-divider" />
+              <div className="gi-feedback-block">
+                <div className="gi-feedback-header">
+                  <span className="material-symbols-outlined gi-feedback-icon">psychology_alt</span>
+                  <span className="gi-feedback-title">Pedagogical Feedback</span>
                 </div>
-              ) : (
-                <div className="mt-3 opacity-50 italic text-[0.8rem]">
-                   No interaction data yet. Start a topic to see your first growth insight.
-                </div>
-              )}
-           </div>
+                <p className="gi-feedback-text">
+                  {summary.lastReward.reward > 0.8
+                    ? "High efficiency detected. You are resonating well with this content style."
+                    : "Steady progress. Consider exploring a secondary style to deepen your conceptual anchor."}
+                </p>
+              </div>
+            </>
+          ) : (
+            <p className="gi-empty">No interaction data yet. Start a topic to see your first growth insight.</p>
+          )}
         </div>
 
-        <div className="stat-card glass-premium bento-col-8">
-           <div className="flex flex-col h-full">
-              <div className="flex justify-between items-start mb-8">
-                 <div>
-                    <span className="stat-type text-primary-fixed opacity-70">Cognitive Distribution</span>
-                    <h4 className="text-[1.6rem] font-black mt-1">Performance by Style</h4>
-                 </div>
-                 <div className={`style-pill ${summary.preferredContentType}`}>
-                    <span className="material-symbols-outlined mr-2">
-                       {summary.preferredContentType === 'hands_on' ? 'build' : summary.preferredContentType === 'visual' ? 'visibility' : 'menu_book'}
-                    </span>
-                    Primary: {summary.preferredContentType ? summary.preferredContentType.replace('_', ' ') : 'Visual'}
-                 </div>
-              </div>
+        <div className="stat-card bento-col-8 cogdist-card">
+          <div className="cogdist-header">
+            <div>
+              <span className="stat-type text-primary">Cognitive Distribution</span>
+              <h4 className="cogdist-title">Performance by Style</h4>
+            </div>
+            <div className={`style-pill ${summary.preferredContentType}`}>
+              <span className="material-symbols-outlined" style={{ marginRight: '0.5rem', fontSize: '1rem' }}>
+                {summary.preferredContentType === 'hands_on' ? 'build' : summary.preferredContentType === 'visual' ? 'visibility' : 'menu_book'}
+              </span>
+              Primary: {summary.preferredContentType ? summary.preferredContentType.replace('_', ' ').toUpperCase() : 'VISUAL'}
+            </div>
+          </div>
 
-              <div className="style-performance-grid">
-                 {[
-                   { id: 'visual', label: 'Visual (Video)', icon: 'visibility', color: '#3b82f6' },
-                   { id: 'conceptual', label: 'Conceptual (Theory)', icon: 'menu_book', color: '#a855f7' },
-                   { id: 'hands_on', label: 'Hands-on (Code)', icon: 'build', color: '#10b981' },
-                   { id: 'article', label: 'Technical (Reading)', icon: 'description', color: '#94a3b8' }
-                 ].map(style => {
-                    const rate = summary.categorySuccessRates?.[style.id] || 0;
-                    return (
-                       <div key={style.id} className="style-row">
-                          <div className="style-info">
-                             <span className="material-symbols-outlined style-icon" style={{ color: style.color }}>{style.icon}</span>
-                             <span className="style-label">{style.label}</span>
-                             <span className="style-percentage">{(rate * 100).toFixed(0)}%</span>
-                          </div>
-                          <div className="style-progress-bg">
-                             <div 
-                                className="style-progress-fill" 
-                                style={{ width: `${Math.max(rate * 100, 2)}%`, backgroundColor: style.color }}
-                             ></div>
-                          </div>
-                       </div>
-                    );
-                 })}
-              </div>
-           </div>
+          <div className="cogdist-grid">
+            {[
+              { id: 'visual',     label: 'Visual',     sublabel: 'Video content',   icon: 'visibility',  color: '#3b82f6', glow: 'rgba(59,130,246,0.25)' },
+              { id: 'conceptual', label: 'Conceptual', sublabel: 'Theory & reading', icon: 'menu_book',   color: '#a855f7', glow: 'rgba(168,85,247,0.25)' },
+              { id: 'hands_on',   label: 'Hands-on',   sublabel: 'Code & projects', icon: 'build',        color: '#10b981', glow: 'rgba(16,185,129,0.25)' },
+              { id: 'article',    label: 'Technical',  sublabel: 'Documentation',   icon: 'description', color: '#f59e0b', glow: 'rgba(245,158,11,0.25)' },
+            ].map(style => {
+              const rate = summary.categorySuccessRates?.[style.id] || 0;
+              const pct = Math.round(rate * 100);
+              const isPrimary = summary.preferredContentType === style.id;
+              return (
+                <div key={style.id} className={`cogdist-row${isPrimary ? ' cogdist-row--primary' : ''}`}>
+                  <div className="cogdist-row-left">
+                    <div className="cogdist-icon-wrap" style={{ background: style.glow }}>
+                      <span className="material-symbols-outlined cogdist-icon" style={{ color: style.color }}>{style.icon}</span>
+                    </div>
+                    <div className="cogdist-labels">
+                      <span className="cogdist-label">{style.label}</span>
+                      <span className="cogdist-sublabel">{style.sublabel}</span>
+                    </div>
+                  </div>
+                  <div className="cogdist-bar-col">
+                    <div className="cogdist-bar-bg">
+                      <div
+                        className="cogdist-bar-fill"
+                        style={{
+                          width: `${Math.max(pct, pct > 0 ? 3 : 0)}%`,
+                          background: `linear-gradient(90deg, ${style.color}cc, ${style.color})`,
+                          boxShadow: pct > 0 ? `0 0 12px ${style.glow}` : 'none',
+                        }}
+                      />
+                    </div>
+                  </div>
+                  <span className="cogdist-pct" style={{ color: pct > 0 ? style.color : 'var(--on-surface-variant)' }}>
+                    {pct}%
+                  </span>
+                </div>
+              );
+            })}
+          </div>
         </div>
         {/* Interaction Frequency Bar Chart */}
         <div className="chart-card bento-col-8">
@@ -248,33 +266,62 @@ export const Analytics: React.FC = () => {
           })()}
         </div>
 
-        {/* Global Recent Activity Section */}
+        {/* Recent Activity — paginated */}
         <div className="history-card bento-col-12">
-           <div className="history-header">
+          <div className="history-header">
+            <div>
               <h3 className="history-title">Recent Activity</h3>
-              <p className="history-subtitle">Your last 30 learning events</p>
-           </div>
-           <div className="history-list">
-              {analytics.history?.length > 0 ? (
-                 analytics.history.map((item: any, i: number) => (
-                    <div key={i} className="history-item">
-                        <div className="history-meta">
-                           <span className={`badge ${item.result === 'PASSED' ? 'bg-success' : item.result === 'FAILED' ? 'bg-error' : 'bg-surface-variant'}`}>{item.result}</span>
-                           <span className="history-date">{new Date(item.date).toLocaleDateString()}</span>
-                        </div>
-                        <div className="history-desc">
-                           <span className="topic-id">Milestone: {item.topicTitle || item.topicId}</span>
-                           <div className="type-duration">
-                              <span className="material-symbols-outlined icon-sm">{item.type === 'video' || item.type === 'visual' ? 'play_circle' : 'article'}</span>
-                               {item.duration}m focused
-                           </div>
-                        </div>
+              <p className="history-subtitle">Your last {analytics.history?.length || 0} learning events</p>
+            </div>
+            {analytics.history?.length > ACTIVITY_PAGE_SIZE && (
+              <div className="history-pagination">
+                <span className="history-page-info">
+                  Page {activityPage + 1} of {Math.ceil(analytics.history.length / ACTIVITY_PAGE_SIZE)}
+                </span>
+                <button
+                  className="history-page-btn"
+                  disabled={activityPage === 0}
+                  onClick={() => setActivityPage(p => p - 1)}
+                >
+                  <span className="material-symbols-outlined">chevron_left</span>
+                </button>
+                <button
+                  className="history-page-btn"
+                  disabled={(activityPage + 1) * ACTIVITY_PAGE_SIZE >= analytics.history.length}
+                  onClick={() => setActivityPage(p => p + 1)}
+                >
+                  <span className="material-symbols-outlined">chevron_right</span>
+                </button>
+              </div>
+            )}
+          </div>
+          <div className="history-list">
+            {analytics.history?.length > 0 ? (
+              analytics.history
+                .slice(activityPage * ACTIVITY_PAGE_SIZE, (activityPage + 1) * ACTIVITY_PAGE_SIZE)
+                .map((item: any, i: number) => (
+                  <div key={i} className="history-item">
+                    <div className="history-meta">
+                      <span className={`badge ${item.result === 'PASSED' ? 'bg-success' : item.result === 'FAILED' ? 'bg-error' : 'bg-surface-variant'}`}>
+                        {item.result}
+                      </span>
+                      <span className="history-date">{new Date(item.date).toLocaleDateString()}</span>
                     </div>
-                 ))
-              ) : (
-                <div className="no-history">No activity logged yet. Start a session to see your history.</div>
-              )}
-           </div>
+                    <div className="history-desc">
+                      <span className="topic-id">Milestone: {item.topicTitle || item.topicId}</span>
+                      <div className="type-duration">
+                        <span className="material-symbols-outlined icon-sm">
+                          {item.type === 'video' || item.type === 'visual' ? 'play_circle' : 'article'}
+                        </span>
+                        {item.duration}m focused
+                      </div>
+                    </div>
+                  </div>
+                ))
+            ) : (
+              <div className="no-history">No activity logged yet. Start a session to see your history.</div>
+            )}
+          </div>
         </div>
 
         {/* Topics Wall */}
@@ -312,30 +359,122 @@ export const Analytics: React.FC = () => {
         </div>
 
 
-        {/* Focus Intensity */}
-        <div className="daily-tracker-card bento-col-12">
-           <div className="tracker-split">
-              <div className="tracker-info">
-                 <h3 className="tracker-title">Interaction Pattern</h3>
-                 <p className="tracker-subtitle">Volume of daily learning events</p>
+        {/* Interaction Pattern — SVG line/area graph */}
+        {(() => {
+          const W = 560, H = 200;
+          const PAD = { top: 20, right: 24, bottom: 40, left: 44 };
+          const innerW = W - PAD.left - PAD.right;
+          const innerH = H - PAD.top - PAD.bottom;
+          const maxHours = Math.max(...activity.map((d: any) => d.durationHours), 1);
+          const n = activity.length;
+          const xOf = (i: number) => PAD.left + (n > 1 ? (i / (n - 1)) * innerW : innerW / 2);
+          const yOf = (v: number) => PAD.top + innerH - (v / maxHours) * innerH;
+          const yMid = (maxHours / 2).toFixed(1);
+          const pts = activity.map((d: any, i: number) => `${xOf(i)},${yOf(d.durationHours)}`).join(' ');
+          const areaD = [
+            `M ${xOf(0)},${yOf(0)}`,
+            `L ${xOf(0)},${yOf(activity[0].durationHours)}`,
+            ...activity.slice(1).map((d: any, i: number) => `L ${xOf(i + 1)},${yOf(d.durationHours)}`),
+            `L ${xOf(n - 1)},${yOf(0)}`,
+            'Z'
+          ].join(' ');
+
+          return (
+            <div className="ip-card bento-col-12">
+              <div className="ip-header">
+                <div>
+                  <h3 className="ip-title">Interaction Pattern</h3>
+                  <p className="ip-subtitle">Daily learning events — last 7 days</p>
+                </div>
+                <div className="ip-legend">
+                  <span className="ip-legend-dot" />
+                  <span className="ip-legend-label">Duration (Hours)</span>
+                </div>
               </div>
-              <div className="tracker-bars">
-                 {activity.map((day: any, i: number) => {
-                     const maxCount = Math.max(...activity.map((d: any) => d.count), 0);
-                     const height = day.count > 0 ? (day.count / (maxCount || 1)) * 90 : 5;
-                     return (
-                        <div key={i} className="tracker-col">
-                            <div className={`tracker-bar ${day.count > 0 ? 'bg-secondary-static shadow-secondary active' : 'bg-surface-variant-20'}`} style={{ height: `${height}%` }}></div>
-                            <div className="flex flex-col items-center mt-2">
-                               <span className={`tracker-label ${day.count > 0 ? 'fw-bold text-secondary' : 'opacity-40'}`}>{day.count}x</span>
-                               <span className="text-[0.6rem] uppercase opacity-40 mt-1">{day.day}</span>
-                            </div>
-                        </div>
-                     );
-                 })}
-              </div>
-           </div>
-        </div>
+
+              <svg
+                viewBox={`0 0 ${W} ${H}`}
+                className="ip-svg"
+                aria-label="Interaction frequency line chart"
+              >
+                <defs>
+                  <linearGradient id="ip-area-grad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#006a61" stopOpacity="0.35" />
+                    <stop offset="100%" stopColor="#006a61" stopOpacity="0.02" />
+                  </linearGradient>
+                </defs>
+
+                {/* Horizontal grid lines + Y labels */}
+                {[0, yMid, maxHours].map((tick, ti) => (
+                  <g key={ti}>
+                    <line
+                      x1={PAD.left} y1={yOf(Number(tick))}
+                      x2={W - PAD.right} y2={yOf(Number(tick))}
+                      stroke="rgba(255,255,255,0.08)" strokeWidth="1" strokeDasharray="4 4"
+                    />
+                    <text
+                      x={PAD.left - 8} y={yOf(Number(tick)) + 4}
+                      textAnchor="end"
+                      fontSize="11" fontWeight="700"
+                      fill="rgba(255,255,255,0.35)"
+                    >{tick}h</text>
+                  </g>
+                ))}
+
+                {/* Area fill */}
+                <path d={areaD} fill="url(#ip-area-grad)" />
+
+                {/* Line */}
+                <polyline
+                  points={pts}
+                  fill="none"
+                  stroke="#006a61"
+                  strokeWidth="2.5"
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                />
+
+                {/* Data points + X labels */}
+                {activity.map((d: any, i: number) => (
+                  <g key={i} className="ip-point-group">
+                    {/* outer ring */}
+                    <circle cx={xOf(i)} cy={yOf(d.count)} r="6"
+                      fill="#006a61" fillOpacity="0.2" />
+                    {/* inner dot */}
+                    <circle cx={xOf(i)} cy={yOf(d.durationHours)} r="3.5"
+                      fill={d.durationHours > 0 ? '#00a896' : 'rgba(255,255,255,0.2)'}
+                      stroke={d.durationHours > 0 ? '#006a61' : 'transparent'}
+                      strokeWidth="1.5"
+                    />
+                    {/* count label above dot */}
+                    {d.durationHours > 0 && (
+                      <text
+                        x={xOf(i)} y={yOf(d.durationHours) - 10}
+                        textAnchor="middle"
+                        fontSize="11" fontWeight="800"
+                        fill="#00a896"
+                      >{d.durationHours}h</text>
+                    )}
+                    {/* X axis day label */}
+                    <text
+                      x={xOf(i)} y={H - 6}
+                      textAnchor="middle"
+                      fontSize="11" fontWeight="700"
+                      fill={d.count > 0 ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.25)'}
+                    >{d.day}</text>
+                  </g>
+                ))}
+
+                {/* X axis baseline */}
+                <line
+                  x1={PAD.left} y1={PAD.top + innerH}
+                  x2={W - PAD.right} y2={PAD.top + innerH}
+                  stroke="rgba(255,255,255,0.12)" strokeWidth="1"
+                />
+              </svg>
+            </div>
+          );
+        })()}
 
       </div>
     </div>

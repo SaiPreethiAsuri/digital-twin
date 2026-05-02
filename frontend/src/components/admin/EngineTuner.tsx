@@ -115,6 +115,7 @@ const EngineTuner: React.FC = () => {
                         nextEffectiveId: data.context?.nextEffectiveId
                     } 
                 }));
+                window.dispatchEvent(new CustomEvent('REFRESH_VITALS'));
                 showToast("Simulation successful", 'success');
             } else {
                 console.error("Simulation failed in backend:", data.error);

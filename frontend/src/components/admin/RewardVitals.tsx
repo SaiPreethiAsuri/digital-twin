@@ -96,9 +96,15 @@ const RewardVitals: React.FC<RewardVitalsProps> = ({ targetTopicId }) => {
       }
     };
 
+    const handleRefresh = () => fetchVitals();
+    window.addEventListener('REFRESH_VITALS', handleRefresh);
+
     fetchVitals();
     const interval = setInterval(fetchVitals, 3000);
-    return () => clearInterval(interval);
+    return () => {
+        clearInterval(interval);
+        window.removeEventListener('REFRESH_VITALS', handleRefresh);
+    };
   }, [targetTopicId]);
 
   if (loading || !vitals) return <div className="vitals-loading">Syncing Telemetry...</div>;

@@ -1,6 +1,6 @@
 const normalizeYouTubeContent = (video, topicId, contentType = "video") => {
   return {
-    contentId: `yt_${video.videoId}_${topicId}`,
+    contentId: `yt_${video.videoId}_${topicId}_${contentType}`,
 
     topicId,
 

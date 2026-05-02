@@ -247,6 +247,7 @@ const fetchLearningData = async (req, res) => {
         status: p.status,
         lastAttemptResult: p.lastAttemptResult,
         activeRecommendations: p.activeRecommendations || [],
+        effectiveContentId: p.effectiveContentId || null,
       };
     }
 
@@ -333,48 +334,64 @@ const fetchLearningData = async (req, res) => {
         const styles = ["visual", "conceptual", "hands_on", "article"];
         const finalContents = [];
         const existingStyles = new Set();
-        
-        // 1. Identify the target style and pivot status from the AI Brain
+
+        // Identify the target style and pivot status from the AI Brain
+        // activeRecommendations may be stored in full format (contentType) or compact format (style) from MEMORY LOCK
         const aiBrainTarget = progress.activeRecommendations?.[0];
-        const targetStyle = aiBrainTarget?.category || aiBrainTarget?.contentType;
-        
-        const isPivotActive = aiBrainTarget?.pathLabel?.includes("Pivot") || 
-                              aiBrainTarget?.pathLabel?.includes("Strategy") || 
-                              aiBrainTarget?.pathLabel?.includes("Momentum") || 
-                              aiBrainTarget?.pathLabel?.includes("Mastery Check") || 
-                              progress.lastAttemptResult === "FAILED" || 
+        const targetStyle = aiBrainTarget?.category || aiBrainTarget?.style || aiBrainTarget?.contentType;
+
+        const isPivotActive = aiBrainTarget?.pathLabel?.includes("Pivot") ||
+                              aiBrainTarget?.pathLabel?.includes("Strategy") ||
+                              aiBrainTarget?.pathLabel?.includes("Momentum") ||
+                              aiBrainTarget?.pathLabel?.includes("Mastery Check") ||
+                              progress.lastAttemptResult === "FAILED" ||
                               progress.lastAttemptResult === "STRENGTHENING";
 
-        // Determine user preferred style for tagging
+        // Resolve the locked effective content once — only used for its own style slot
+        const effectiveContent = progress.effectiveContentId
+          ? dbContents.find(c => c.contentId === progress.effectiveContentId)
+          : null;
+
         const userPref = activeUserPref;
         let hasTaggedPreferred = false;
 
         for (const style of styles) {
-          // Priority 1: Match by exact effectiveContentId (The "Locked Target")
-          let match = dbContents.find(c => c.contentId === progress.effectiveContentId);
-          
-          // Priority 2: Match by style if we are in the target style loop (The "Style Target")
-          if (!match && style === targetStyle) {
-              match = dbContents.find(c => c.contentType === style || c.contentCategory === (style === 'hands_on' ? 'hands-on' : style));
+          let match = null;
+
+          // Priority 1: Locked effective content — only applies when iterating its own style
+          if (effectiveContent && normalizeContentType(effectiveContent.contentType) === style) {
+            match = effectiveContent;
           }
-          
-          // Priority 3: Normal style loop discovery
+
+          // Priority 2: Target style during an active pivot
+          if (!match && style === targetStyle) {
+            match = dbContents.find(c =>
+              (c.contentType === style || c.contentCategory === (style === 'hands_on' ? 'hands-on' : style)) &&
+              !existingStyles.has(c.contentId)
+            );
+          }
+
+          // Priority 3: Normal style discovery
           if (!match) {
-              match = dbContents.find(c => (c.contentType === style || c.contentCategory === (style === 'hands_on' ? 'hands-on' : style)) && !existingStyles.has(style));
+            match = dbContents.find(c =>
+              (c.contentType === style || c.contentCategory === (style === 'hands_on' ? 'hands-on' : style)) &&
+              !existingStyles.has(style) &&
+              !existingStyles.has(c.contentId)
+            );
           }
 
           if (match && !existingStyles.has(match.contentId)) {
             existingStyles.add(match.contentId);
-            existingStyles.add(style); // Track style too
+            existingStyles.add(style);
 
-            // It's AI Preferred if it's the specific ID we locked, OR if it's the target style during a pivot
             const isAIPreferred = (match.contentId === progress.effectiveContentId) || (isPivotActive && style === targetStyle);
-            
             const isUserPreferred = !isAIPreferred && !hasTaggedPreferred && style === userPref;
             if (isUserPreferred) hasTaggedPreferred = true;
 
-            // Preserve AI reasoning
-            const recMatch = progress.activeRecommendations?.find(r => r.contentId === match.contentId || r.category === style);
+            // Preserve AI reasoning from active recommendations (full or compact format)
+            const recMatch = progress.activeRecommendations?.find(r =>
+              r.contentId === match.contentId || r.category === style || r.style === style
+            );
 
             finalContents.push({
               ...match,
@@ -416,9 +433,16 @@ const fetchLearningData = async (req, res) => {
         // 🛡️ OVERLAP SHIELD: If Slot 2 mirrors Slot 1 style, find a different candidate
         if (secondCandidate && usedStyles.has(secondCandidate.contentType)) {
             console.log(`[Roadmap Controller] 🛡️ Overlap Shield: Slot 2 style ${secondCandidate.contentType} mirrors Slot 1. Shifting...`);
-            secondCandidate = finalContents.find(c => 
-                !usedStyles.has(c.contentType) && 
+            secondCandidate = finalContents.find(c =>
+                !usedStyles.has(c.contentType) &&
                 c.pathType !== "TECHNICAL_ARTICLE"
+            );
+        }
+
+        // 🛡️ NULL FALLBACK: When neither aiItem nor preferredItem filled Slot 2, use any unused item
+        if (!secondCandidate) {
+            secondCandidate = finalContents.find(c =>
+                !usedIds.has(c.contentId) && !usedStyles.has(c.contentType)
             );
         }
 

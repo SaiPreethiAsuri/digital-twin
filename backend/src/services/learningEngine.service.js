@@ -41,7 +41,8 @@ const generateRecommendations = async ({
   skipSearch = false, // 🔥 NEW: Optimization to skip YouTube on bulk loads
   currentAttemptResult = null, // 🔥 NEW: Fixes race condition where progress isn't saved before querying
   lastAttemptStyle = null,
-  weights = null
+  weights = null,
+  pivotReasonContext = null
 }) => {
   const [topic, user, roadmap, currentProgress] = await Promise.all([
     Topic.findOne({ topicId }).lean(),
@@ -130,7 +131,11 @@ const generateRecommendations = async ({
     } else if (currentAttemptResult === "FAILED" && !pivotReason) {
         pivotReason = `Refined Strategy: trying ${aiCategory.replace('_', ' ')} (Hard Override)`;
     } else if (currentAttemptResult === "STRENGTHENING") {
-        pivotReason = `Mastery Check: Verify with ${aiCategory.replace('_', ' ')}`;
+        if (pivotReasonContext?.toLowerCase().includes("challenge") || pivotReasonContext?.toLowerCase().includes("rushed")) {
+            pivotReason = "Engagement Pivot";
+        } else {
+            pivotReason = "Solidify Mastery";
+        }
     }
   } else {
     // 🛡️ HISTORY HOOK: If they skimmed the PREVIOUS topic, nudge them to slow down here
@@ -210,10 +215,15 @@ const generateRecommendations = async ({
     { 
       type: "AI_RECOMMENDED", 
       category: aiCategory, 
-      label: pivotReason === "Proven Success Pattern" ? "Learning Momentum" : (pivotReason ? "Refined Strategy" : "AI Recommendation"), 
+      label: pivotReason === "Proven Success Pattern" ? "Learning Momentum" : 
+             (pivotReason === "Solidify Mastery" ? "Solidify Mastery" : 
+             (pivotReason === "Engagement Pivot" ? "Fresh Perspective" : 
+             (pivotReason ? "Refined Strategy" : "AI Recommendation"))), 
       desc: pivotReason === "Proven Success Pattern" 
         ? `Capitalizing on your ${aiCategory.replace("_", " ")} success streak` 
-        : (pivotReason ? `${pivotReason}: testing ${aiCategory.replace("_", " ")} approach` : `Personalized ${aiCategory.replace("_", " ")} strategy based on your mastery`),
+        : (pivotReason === "Solidify Mastery" ? `Verifying technical depth with a complementary ${aiCategory.replace("_", " ")} style` : 
+          (pivotReason === "Engagement Pivot" ? `Finding your optimal challenge: let's try a ${aiCategory.replace("_", " ")} approach` : 
+          (pivotReason ? `${pivotReason}: testing ${aiCategory.replace("_", " ")} approach` : `Personalized ${aiCategory.replace("_", " ")} strategy based on your mastery`))),
       reason: pivotReason 
     },
     { 
@@ -561,9 +571,10 @@ const processTopicResult = async ({
     });
 
     // 🏆 STEP 1: LOCK THE RESULT
-    progress.lastAttemptResult = result;
-    if (result === "PASSED") {
-        if (progress.status !== "COMPLETED") {
+    // Only set COMPLETED if specialized logic (Mastery Gating, Boredom Guard) didn't mark it for STRENGTHENING
+    if (progress.lastAttemptResult !== "STRENGTHENING") {
+        progress.lastAttemptResult = result;
+        if (result === "PASSED" && progress.status !== "COMPLETED") {
             progress.status = "COMPLETED";
             progress.completionPercent = 100;
         }
@@ -586,9 +597,10 @@ const processTopicResult = async ({
       userId,
       roadmapId,
       topicId,
-      currentAttemptResult: result,
+      currentAttemptResult: result === "PASSED" ? progress.lastAttemptResult : result, // Use STRENGTHENING if set
       lastAttemptStyle: interaction.contentType, 
-      weights: resolvedWeights
+      weights: resolvedWeights,
+      pivotReasonContext: progress.adaptiveStrategyReason
     });
     const topRec = nextRecommendations[0];
     if (topRec) {
