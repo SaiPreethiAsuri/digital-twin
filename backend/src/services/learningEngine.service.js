@@ -283,8 +283,16 @@ const generateRecommendations = async ({
           }
       }
 
-      // --- STANDARD VIDEO LOGIC ---
-      console.log(`[Engine] Looking for style=${path.category} for path=${path.type}`);
+      // 🏎️ COMPETITIVE MODE: If loopWeight is dominant, prioritize shorter content
+      const w = weights || {};
+      const pWeights = [parseFloat(w.masteryWeight||0), parseFloat(w.confusionWeight||0), parseFloat(w.strategyWeight||0), parseFloat(w.difficultyWeight||0), parseFloat(w.loopWeight||0)];
+      const maxW = Math.max(...pWeights);
+      const isCompActive = parseFloat(w.loopWeight || 0) === maxW && maxW > 0;
+      
+      const sortCriteria = isCompActive ? { durationSeconds: 1 } : { rankingScore: -1 };
+      
+      console.log(`[Engine] Style=${path.category} | CompetitiveMode=${isCompActive} | Sorting:`, sortCriteria);
+
       // 1. Try DB first (find first one that wasn't used in a previous path)
       const dbDoc = await Content.find({ 
         topicId, 
@@ -294,10 +302,8 @@ const generateRecommendations = async ({
           { contentCategory: path.category.replace("_", "-") } 
         ]
       })
-        .sort({ rankingScore: -1 })
+        .sort(sortCriteria)
         .lean();
-
-      console.log(`[Engine] Style=${path.category} found in DB: ${dbDoc.length} items`);
 
       let content = dbDoc.find(c => {
         const vidId = c.contentLink.split('v=')[1]?.split('&')[0];
@@ -379,6 +385,27 @@ const generateRecommendations = async ({
     } catch (err) {
       console.error(`Path fetch failed for ${path.category}:`, err);
     }
+  }
+
+  // --- 🏎️ FINAL COMPETITIVE RE-ORDERING ---
+  const w = weights || {};
+  const pWeights = [
+      parseFloat(w.masteryWeight || 0),
+      parseFloat(w.confusionWeight || 0),
+      parseFloat(w.strategyWeight || 0),
+      parseFloat(w.difficultyWeight || 0),
+      parseFloat(w.loopWeight || 0)
+  ];
+  const maxW = Math.max(...pWeights);
+  const isCompActive = parseFloat(w.loopWeight || 0) === maxW && maxW > 0;
+
+  if (isCompActive && results.length > 1) {
+      console.log(`[Engine] 🏎️ Competitive Mode Active (Loop dominant): Re-ordering recommendations by duration.`);
+      results.sort((a, b) => {
+          const durA = a.durationSeconds || 9999;
+          const durB = b.durationSeconds || 9999;
+          return durA - durB;
+      });
   }
 
   return results;

@@ -12,6 +12,7 @@ export const Roadmap: React.FC = () => {
   const [activeTopicIdx, setActiveTopicIdx] = useState(0);
   const [selectedContentIdx, setSelectedContentIdx] = useState(0);
   const [showPivotToast, setShowPivotToast] = useState(false);
+  const [weights, setWeights] = useState<any>(null);
 
 
   const roadmapId = new URLSearchParams(location.search).get('id');
@@ -23,6 +24,11 @@ export const Roadmap: React.FC = () => {
     try {
       const response = await fetch(`http://localhost:5000/api/roadmap/${effectiveId}/learning-data?userId=${userId}`);
       const data = await response.json();
+      
+      const wResponse = await fetch('http://localhost:5000/api/system/weights');
+      const wData = await wResponse.json();
+      setWeights(wData);
+      
       if (response.ok) {
         const incompleteStepIdx = data.steps.findIndex((s: any) => s.status !== 'COMPLETED');
         const nextStepIdx = incompleteStepIdx !== -1 ? incompleteStepIdx : 0;
@@ -31,6 +37,11 @@ export const Roadmap: React.FC = () => {
         const newTopicIdx = firstIncompleteTopic !== -1 ? firstIncompleteTopic : 0;
 
         setRoadmap(data);
+
+        // 🤫 SILENT REFRESH for weight updates
+        if (isSim && forceEffectiveId === 'WEIGHT_UPDATE') {
+          return; 
+        }
 
         if (isSim) {
           const currentTopicProgress = stepTopics[newTopicIdx]?.progress;
@@ -69,8 +80,9 @@ export const Roadmap: React.FC = () => {
     // Listen for simulation triggers from the Engine Tuner
     const handleRefresh = (e: any) => {
         const simData = e.detail;
-        console.log("[Roadmap] Simulation signal received:", simData);
-        fetchRoadmap(true, simData?.nextEffectiveId);
+        console.log("[Roadmap] Refresh signal received:", simData);
+        // Use the signal type as the discriminator for silent handling if it's a weight update
+        fetchRoadmap(true, simData?.nextEffectiveId || simData?.type);
     };
     window.addEventListener('REFRESH_ROADMAP', handleRefresh);
     return () => window.removeEventListener('REFRESH_ROADMAP', handleRefresh);
@@ -99,16 +111,31 @@ export const Roadmap: React.FC = () => {
 
 
 
-  // Content selection is handled entirely by the effect below (auto-select via pathLabel/isEffective)
-  // No blind reset to 0 here — that caused a flash before the correct index was set.
-
-
+  // Content selection logic: Auto-selection via precedence and Competitive Mode
   useEffect(() => {
     if (activeStepIdx !== undefined && roadmap?.steps[activeStepIdx]) {
       const step = roadmap.steps[activeStepIdx];
       const topic = step.topics[activeTopicIdx];
       if (topic?.contents) {
-        // 🧪 PRECEDENCE: 1. Pivot (Refined Strategy) | 2. AI Recommended (Effective) | 3. Index 0
+        // 🏎️ COMPETITIVE CHECK
+        const w = weights || {};
+        const pWeights = [
+          parseFloat(w.masteryWeight || 0),
+          parseFloat(w.confusionWeight || 0),
+          parseFloat(w.strategyWeight || 0),
+          parseFloat(w.difficultyWeight || 0),
+          parseFloat(w.loopWeight || 0)
+        ];
+        const maxWeight = Math.max(...pWeights);
+        const isCompetitive = parseFloat(w.loopWeight || 0) === maxWeight && maxWeight > 0;
+
+        if (isCompetitive) {
+          console.log(`[Roadmap] Competitive Mode Active (Loop Weight dominant). Auto-selecting Slot 0 (Shortest)`);
+          setSelectedContentIdx(0);
+          return;
+        }
+
+        // 🧪 STANDARD PRECEDENCE: 1. Pivot (Refined Strategy) | 2. AI Recommended (Effective) | 3. Index 0
         let targetIdx = topic.contents.findIndex((c: any) => c.pathLabel === "Refined Strategy");
         
         if (targetIdx === -1) {
@@ -123,7 +150,7 @@ export const Roadmap: React.FC = () => {
         setSelectedContentIdx(targetIdx !== -1 ? targetIdx : 0);
       }
     }
-  }, [activeTopicIdx, roadmap]);
+  }, [activeTopicIdx, roadmap, weights]);
 
   if (loading) return <div className="analytics-loading">Synchronizing your sanctuary...</div>;
   if (!roadmap) return <div className="analytics-loading">Roadmap not found.</div>;
@@ -199,9 +226,7 @@ export const Roadmap: React.FC = () => {
                           </p>
                         </div>
                       </div>
-                      {/* SUB-TOPICS LIST - Always show if active to track progression */}
                       {isActive && step.topics?.length > 0 && (
-
                                   <div className="sub-topic-selector">
                                       {step.topics.map((t: any, tidx: number) => {
                                           const isTopicDone = t.progress?.status === 'COMPLETED';
@@ -228,7 +253,6 @@ export const Roadmap: React.FC = () => {
                                           );
                                       })}
                                   </div>
-
                       )}
                   </div>
                 );
@@ -265,7 +289,6 @@ export const Roadmap: React.FC = () => {
 
 
            <header className="workspace-header">
-
               <span className="badge-journey">Current Journey</span>
               <div className="header-main-row">
                  <h1 className="workspace-roadmap-title">{roadmap.title}</h1>
@@ -282,27 +305,41 @@ export const Roadmap: React.FC = () => {
            <section className="learning-path-options">
               <h3 className="section-subtitle">Choose Your Learning Path</h3>
               <div className="path-cards-grid">
-                 {currentTopic?.contents.map((c: any, i: number) => {
-                    const isRecommended = c.pathType === 'AI_RECOMMENDED';
-                    const isUserPref = c.pathType === 'USER_PREFERRED' || (i === 0 && !c.pathType);
-                    
-                    return (
-                        <div key={i} className={`path-select-card ${selectedContentIdx === i ? 'active' : ''}`} onClick={() => setSelectedContentIdx(i)}>
-                           <div className={`path-icon-box ${isRecommended ? 'bg-rec' : isUserPref ? 'bg-pref' : 'bg-opt'}`}>
-                              <span className="material-symbols-outlined">
-                                 {isRecommended ? 'auto_awesome' : isUserPref ? 'person' : 'info'}
-                              </span>
-                           </div>
-                           <div className="path-text">
-                               <div className="path-header-row">
-                                   <h4>{c.pathLabel || (isRecommended ? 'AI Recommended' : isUserPref ? 'User Preferred' : 'Optional Context')}</h4>
-                                   <span className="path-style-tag">{c.contentType?.replace("_", " ")}</span>
-                               </div>
-                               <p>{c.pathDesc || (isRecommended ? 'Optimized strategy for you' : 'Based on your style preference')}</p>
-                           </div>
-                        </div>
-                    );
-                 })}
+                  {(currentTopic?.contents || []).slice().sort((a: any, b: any) => {
+                     const w = weights || {};
+                     const pWeights = [parseFloat(w.masteryWeight||0), parseFloat(w.confusionWeight||0), parseFloat(w.strategyWeight||0), parseFloat(w.difficultyWeight||0), parseFloat(w.loopWeight||0)];
+                     const isComp = parseFloat(w.loopWeight || 0) === Math.max(...pWeights) && Math.max(...pWeights) > 0;
+                     return isComp ? (a.durationSeconds || 300) - (b.durationSeconds || 300) : 0;
+                  }).map((c: any, i: number) => {
+                     const w = weights || {};
+                     const pWeights = [parseFloat(w.masteryWeight||0), parseFloat(w.confusionWeight||0), parseFloat(w.strategyWeight||0), parseFloat(w.difficultyWeight||0), parseFloat(w.loopWeight||0)];
+                     const isComp = parseFloat(w.loopWeight || 0) === Math.max(...pWeights) && Math.max(...pWeights) > 0;
+                     const isRecommended = isComp ? (i === 0) : c.pathType === 'AI_RECOMMENDED';
+                     const isUserPref = !isComp && (c.pathType === 'USER_PREFERRED' || (i === 0 && !c.pathType));
+                     
+                     return (
+                         <div key={i} className={`path-select-card ${selectedContentIdx === i ? 'active' : ''}`} onClick={() => setSelectedContentIdx(i)}>
+                            <div className={`path-icon-box ${isRecommended ? 'bg-rec' : isUserPref ? 'bg-pref' : 'bg-opt'}`}>
+                               <span className="material-symbols-outlined">
+                                  {isRecommended ? 'auto_awesome' : isUserPref ? 'person' : 'info'}
+                               </span>
+                            </div>
+                            <div className="path-text">
+                                <div className="path-header-row">
+                                    <h4>{(isComp && i === 0) ? "Competitive Sprint" : (c.pathLabel || (isRecommended ? 'AI Recommended' : isUserPref ? 'User Preferred' : 'Optional Context'))}</h4>
+                                    <div className="path-meta-tags">
+                                        <span className="path-duration-badge">
+                                           <span className="material-symbols-outlined">schedule</span>
+                                           {c.durationSeconds ? `${Math.floor(c.durationSeconds / 60)}m` : '5m'}
+                                        </span>
+                                        <span className="path-style-tag">{c.contentType?.replace("_", " ")}</span>
+                                    </div>
+                                </div>
+                                <p>{(isComp && i === 0) ? "Optimal high-speed path selected for completion." : (c.pathDesc || (isRecommended ? 'Optimized strategy for you' : 'Based on your style preference'))}</p>
+                            </div>
+                         </div>
+                     );
+                  })}
               </div>
            </section>
 
@@ -379,7 +416,6 @@ export const Roadmap: React.FC = () => {
                  </>
                )}
             </footer>
-
         </main>
       </div>
     </div>
