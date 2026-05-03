@@ -175,6 +175,8 @@ const fetchLearningData = async (req, res) => {
   console.log(`[Heartbeat] >>> fetchLearningData CALLED <<< roadmapId=${roadmapId} | userId=${userId}`);
   
   try {
+    const { getActiveWeights } = require("../utils/reward.util");
+    const weights = await getActiveWeights();
     const globalStats = await getGlobalStats();
 
     /* ---------- VALIDATION ---------- */
@@ -467,6 +469,59 @@ const fetchLearningData = async (req, res) => {
         }
 
         console.log(`[Roadmap Controller] ✅ Triple-Strategy Sync for ${topicId}: ${streamlinedContents.length} items`);
+
+        // --- 🏎️ FINAL COMPETITIVE RE-ORDERING ---
+        const w = weights || {};
+        const pWeights = [
+            parseFloat(w.masteryWeight || 0),
+            parseFloat(w.confusionWeight || 0),
+            parseFloat(w.strategyWeight || 0),
+            parseFloat(w.difficultyWeight || 0),
+            parseFloat(w.loopWeight || 0)
+        ];
+        const maxW = Math.max(...pWeights);
+        const isCompActive = parseFloat(w.loopWeight || 0) === maxW && maxW > 0;
+
+        if (isCompActive && streamlinedContents.length > 1) {
+            console.log(`[Roadmap Controller] 🏎️ Competitive Mode Active (Loop dominant) for topic ${topicId}`);
+            
+            // 1. Sort by ascending duration
+            streamlinedContents.sort((a, b) => {
+                const durA = typeof a.durationSeconds === 'number' ? a.durationSeconds : 300;
+                const durB = typeof b.durationSeconds === 'number' ? b.durationSeconds : 300;
+                return durA - durB;
+            });
+            
+            // 2. Adaptive Highlighting: If failed, pick the NEXT shortest
+            const isFailure = progress.lastAttemptResult === "FAILED" || progress.lastAttemptResult === "STRENGTHENING";
+            let highlightIdx = 0;
+
+            if (isFailure) {
+                // Find what they just tried (using effectiveContentId or activeRecommendations)
+                const failedContentId = progress.effectiveContentId;
+                const failedIdx = streamlinedContents.findIndex(c => c.contentId === failedContentId);
+                
+                // If they failed the current one, move to the next one in the sorted list
+                if (failedIdx !== -1 && failedIdx < streamlinedContents.length - 1) {
+                    highlightIdx = failedIdx + 1;
+                    console.log(`[Engine] 🏎️ Failure detected on slot ${failedIdx}. Pivoting to NEXT shortest (Slot ${highlightIdx})`);
+                }
+            }
+
+            // 3. Mark the winner and update labels
+            streamlinedContents.forEach((c, i) => {
+              const isSelected = (i === highlightIdx);
+              c.isEffective = isSelected;
+              c.pathType = isSelected ? "AI_RECOMMENDED" : "OPTIONAL_CONTEXT";
+              
+              if (isSelected) {
+                c.pathLabel = isFailure ? "Optimized Recovery" : "Competitive Sprint Mode";
+                c.pathDesc = isFailure 
+                    ? `Pivoting to the next most efficient ${Math.floor((c.durationSeconds || 300) / 60)}m path.`
+                    : `Optimal high-speed path selected based on ${Math.floor((c.durationSeconds || 300) / 60)}m duration.`;
+              }
+            });
+        }
 
         // 🛡️ MEMORY LOCK: Save these recommendations so the AI Engine knows what was visible
         UserTopicProgress.updateOne(

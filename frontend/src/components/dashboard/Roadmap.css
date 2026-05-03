@@ -320,8 +320,32 @@
     font-size: 0.95rem;
     margin: 0;
     font-weight: 800;
+    color: #1a1a2e;
 }
-
+ 
+.path-meta-tags {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+ 
+.path-duration-badge {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.75rem;
+    font-weight: 800;
+    color: #00776b;
+    background: rgba(0, 119, 107, 0.08);
+    padding: 2px 8px;
+    border-radius: 6px;
+    white-space: nowrap;
+}
+ 
+.path-duration-badge .material-symbols-outlined {
+    font-size: 0.9rem !important;
+}
+ 
 .path-style-tag {
     font-size: 0.65rem;
     text-transform: uppercase;

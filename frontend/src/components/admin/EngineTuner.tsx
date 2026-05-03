@@ -61,6 +61,8 @@ const EngineTuner: React.FC = () => {
             });
             if (res.ok) {
                 showToast("AI Brain Personality Updated Targets Synchronized!", 'success');
+                // 📡 Broadcast to Roadmap to re-fetch weights and re-sort UI
+                window.dispatchEvent(new CustomEvent('REFRESH_ROADMAP', { detail: { type: 'WEIGHT_UPDATE' } }));
             }
         } catch (err) {
             console.error(err);

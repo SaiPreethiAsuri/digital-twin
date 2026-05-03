@@ -12,7 +12,7 @@ const getUserStats = async (userId, roadmapId, session = null) => {
       ...(roadmapId ? { roadmapId } : {}),
       result: { $in: ["PASSED", "FAILED"] }
     })
-      .select("contentType result createdAt startedAt durationSeconds")
+      .select("contentType result createdAt startedAt durationSeconds quizScore")
       .sort({ createdAt: -1, startedAt: -1 }),
     User.findOne({ userId }).select("clarityTopics confusionTopics confusionLevel").lean()
   ]);
@@ -78,8 +78,19 @@ const getUserStats = async (userId, roadmapId, session = null) => {
     diversityScore -= p * Math.log(p);
   });
 
-  // Proxy: masteryScore = overall success weighted by complexity could go here
-  const masteryScore = overallSuccessRate;
+  // 🏆 TRUE MASTERY: Calculate based on quality, not just quantity
+  // Mastery = Average(QuizScore * TimeWeight)
+  let masterySum = 0;
+  interactions.forEach(interaction => {
+      if (interaction.result === "PASSED") {
+          let score = interaction.quizScore || 0;
+          // Apply skim penalty: dur < 30s reduces contribution to 20%
+          const timeWeight = (interaction.durationSeconds || 0) < 30 ? 0.2 : 1.0;
+          masterySum += (score * timeWeight);
+      }
+  });
+  
+  const masteryScore = totalPass > 0 ? (masterySum / totalPass) : 0;
 
   // Solve topic titles for clarity/confusion arrays
   const recentTopics = {
