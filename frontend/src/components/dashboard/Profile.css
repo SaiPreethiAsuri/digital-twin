@@ -196,47 +196,45 @@
   transition: all 0.2s;
 }
 
-.active-pref .pref-content,
-.active-pref.flex-row-pref {
-  background-color: #0046ff !important;
+.active-pref .pref-content {
+  background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
   color: #ffffff !important;
-  border: 2px solid #0046ff !important;
+  box-shadow: 0 10px 25px -5px rgba(59, 130, 246, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
-.outline-pref .pref-content,
-.outline-pref.flex-row-pref {
+.outline-pref .pref-content {
   background-color: var(--surface-container-lowest);
-  border: 2px solid transparent;
+  border: 1px solid var(--outline-variant);
   color: var(--on-surface);
 }
-.outline-pref:hover .pref-content,
-.outline-pref:hover.flex-row-pref {
-  border-color: var(--primary-fixed-dim);
+
+.outline-pref:hover .pref-content {
+  border-color: var(--primary);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
 }
 
 .pref-icons {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  margin-bottom: 1rem;
+  margin-bottom: 1.25rem;
 }
 
 .pref-title { font-weight: 700; font-size: 1.125rem; margin-bottom: 0.5rem; }
 .mb-0 { margin-bottom: 0; }
-.pref-desc { font-size: 0.875rem; color: var(--on-surface-variant); opacity: 0.9; line-height: 1.5; }
-.active-pref .pref-desc { color: rgba(255, 255, 255, 0.8) !important; }
+.pref-desc { font-size: 0.8125rem; color: var(--on-surface-variant); opacity: 0.8; line-height: 1.6; }
+.active-pref .pref-desc { color: rgba(255, 255, 255, 0.85) !important; }
 .active-pref .pref-title { color: #ffffff !important; }
 .active-pref .material-symbols-outlined { color: #ffffff !important; }
 
-.outline-pref.flex-row-pref {
+.flex-row-pref {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 1.5rem;
-  border-radius: 1rem;
-  transition: all 0.2s;
+  gap: 1.5rem;
 }
-.pref-left-group { display: flex; align-items: center; gap: 1rem; }
+.pref-left-group { display: flex; align-items: center; gap: 1.25rem; }
 
 /* Action Bar */
 .action-bar {

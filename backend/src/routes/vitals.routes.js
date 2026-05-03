@@ -139,44 +139,61 @@ router.post("/simulate", async (req, res) => {
       { upsert: true, new: true }
     );
 
+    // 🎯 NORMALIZATION: Support multiple naming conventions from different UI versions
+    const rawRequestedStyle = req.body.contentType || req.body.style || req.body.category || req.body.categoryType;
+    const requestedStyle = rawRequestedStyle ? (
+        rawRequestedStyle.toLowerCase().includes("video") || rawRequestedStyle.toLowerCase().includes("visual") ? "visual" :
+        rawRequestedStyle.toLowerCase().includes("article") || rawRequestedStyle.toLowerCase().includes("conceptual") || rawRequestedStyle.toLowerCase().includes("theory") ? "conceptual" :
+        rawRequestedStyle.toLowerCase().includes("hands") || rawRequestedStyle.toLowerCase().includes("lab") ? "hands_on" :
+        rawRequestedStyle
+    ) : null;
+
+    console.log(`[Simulation] 🚀 Incoming Request: topicId=${topicId} | status=${req.body.status} | rawStyle=${rawRequestedStyle} -> resolved=${requestedStyle}`);
+    
     const Content = require("../../models/Content");
     const User = require("../../models/User");
     
     let realContent = null;
-    if (progress && progress.effectiveContentId) {
-        realContent = await Content.findOne({ contentId: progress.effectiveContentId }).lean();
-    }
-    
-    if (!realContent) {
-        // 🎯 INTELLIGENT SIMULATION: Match the requested style, or fallback to user preference
-        const requestedStyle = req.body.contentType;
-        const user = await User.findOne({ userId }).select("defaultContentTypes").lean();
-        const preferredStyle = requestedStyle || user?.defaultContentTypes?.[0] || "visual";
-        
-        // Use requested style directly for analytics accuracy if real content is missing
-        if (requestedStyle) {
-            console.log(`[Simulation] 🎯 Style Override: Forcing ${requestedStyle} for analytics.`);
-        }
 
+    // 1. Try to find content that matches the topic AND the requested style
+    if (requestedStyle) {
         realContent = await Content.findOne({ 
             topicId, 
             $or: [
-                { contentType: preferredStyle },
-                { contentCategory: preferredStyle },
-                { contentType: preferredStyle === 'hands_on' ? 'hands-on' : preferredStyle }
+                { contentType: requestedStyle },
+                { contentCategory: requestedStyle },
+                { contentType: requestedStyle === 'hands_on' ? 'hands-on' : requestedStyle }
             ]
         }).lean();
-
-        // Final fallback: just take anything if preference search fails
-        if (!realContent) {
-            realContent = await Content.findOne({ topicId }).lean();
-        }
     }
-    // 🏆 ANALYTICS OVERRIDE: Ensure interaction style matches user's simulation intent
-    const interactionStyle = req.body.contentType || (realContent?.contentType === 'video' || realContent?.contentCategory === 'visual' ? 'visual' : 
-                             (realContent?.contentType === 'article' ? 'article' : 
+
+    // 2. Fallback to AI-locked effective content (the one "Active" on the UI)
+    if (!realContent && progress && progress.effectiveContentId) {
+        realContent = await Content.findOne({ contentId: progress.effectiveContentId }).lean();
+        console.log(`[Simulation] 🧠 AI Context: Using Slot-Locked content (${realContent?.contentType})`);
+    }
+    
+    // 3. Deep Fallback: If UI was silent, use the FIRST recommendation (Slot 1)
+    if (!realContent && progress?.activeRecommendations?.length > 0) {
+        const firstRec = progress.activeRecommendations[0];
+        const recId = firstRec.contentId || firstRec.id;
+        realContent = await Content.findOne({ contentId: recId }).lean();
+        console.log(`[Simulation] 🕵️ Silent UI: Inferring style from Slot 1 Recommendation (${realContent?.contentType})`);
+    }
+
+    // 4. Emergency fallback: just take anything for this topic
+    if (!realContent) {
+        realContent = await Content.findOne({ topicId }).lean();
+    }
+
+    // 🏆 ANALYTICS OVERRIDE: Final style resolution
+    const interactionStyle = requestedStyle || 
+                             (realContent?.contentType === 'video' || realContent?.contentCategory === 'visual' ? 'visual' : 
+                             (realContent?.contentType === 'article' || realContent?.contentCategory === 'conceptual' ? 'conceptual' : 
                              (realContent?.contentType === 'hands-on' || realContent?.contentType === 'hands_on') ? 'hands_on' : 
                              (realContent?.contentType || "visual")));
+
+    console.log(`[Simulation] 🎯 Final Interaction Style: ${interactionStyle} (Source: ${requestedStyle ? 'Request' : (progress?.effectiveContentId ? 'Slot Anchor' : (progress?.activeRecommendations?.length > 0 ? 'Slot 1 Infer' : 'Topic Default'))})`);
 
     // 1. Create interaction in DB
     console.log(`[Simulation] 💾 Creating record for Interaction: ${interactionId} | Topic: ${topicId}`);

@@ -227,17 +227,19 @@ export const Profile: React.FC = () => {
 
             {/* Option 4 - Hybrid */}
             <div 
-              className={`pref-option bento-col-2 flex-row-pref ${selectedPref === 'hybrid' ? 'active-pref' : 'outline-pref'}`}
+              className={`pref-option bento-col-2 ${selectedPref === 'hybrid' ? 'active-pref' : 'outline-pref'}`}
               onClick={() => setSelectedPref('hybrid')}
             >
-               <div className="pref-left-group">
-                 <span className="material-symbols-outlined icon-md text-primary">neurology</span>
-                 <div>
-                   <h4 className="pref-title mb-0">Adaptive Hybrid</h4>
-                   <p className="pref-desc">Let the engine decide the balance based on your data</p>
+              <div className="pref-content flex-row-pref">
+                 <div className="pref-left-group">
+                   <span className="material-symbols-outlined icon-md text-primary">neurology</span>
+                   <div>
+                     <h4 className="pref-title mb-0">Adaptive Hybrid</h4>
+                     <p className="pref-desc">Let the engine decide the balance based on your data</p>
+                   </div>
                  </div>
-               </div>
-               <span className="material-symbols-outlined icon-sm text-outline">repeat</span>
+                 <span className="material-symbols-outlined icon-sm text-outline">repeat</span>
+              </div>
             </div>
           </div>
 

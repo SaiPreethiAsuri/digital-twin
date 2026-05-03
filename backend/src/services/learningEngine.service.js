@@ -94,20 +94,29 @@ const generateRecommendations = async ({
     
     let targetCategory = pivotMap[pivotBaseCategory] || "hands_on";
     const currentPref = normalizeContentType(user?.defaultContentTypes?.[0]);
+    const isExplicitFailure = currentAttemptResult === "FAILED";
 
-    // 🛡️ FRESHNESS GUARD: Don't pivot to something the user was ALREADY looking at.
-    // If the pivot target was in the previous recommendation set, skip it!
-    const prevRecommendations = currentProgress?.activeRecommendations || [];
-    const visibleStyles = prevRecommendations.map(r => normalizeContentType(r.style));
-    
-    if (visibleStyles.includes(targetCategory)) {
-        console.log(`[Engine] 🛡️ Freshness Guard: Skipping ${targetCategory} (already visible).`);
-        targetCategory = pivotMap[targetCategory] || "hands_on";
+    // 🛡️ FRESHNESS GUARD: Don't pivot to something the user was ALREADY looking at (Unless they explicitly failed)
+    if (!isExplicitFailure) {
+        const prevRecommendations = currentProgress?.activeRecommendations || [];
+        const visibleStyles = prevRecommendations.map(r => normalizeContentType(r.style));
+        
+        if (visibleStyles.includes(targetCategory)) {
+            console.log(`[Engine] 🛡️ Freshness Guard: Skipping ${targetCategory} (already visible).`);
+            targetCategory = pivotMap[targetCategory] || "hands_on";
+        }
+
+        // 🛡️ PREFERENCE-AWARE PIVOT: Never pivot to what the user already prefers
+        if (targetCategory === currentPref) {
+            console.log(`[Engine] 🛡️ Preference Guard: Skipping ${targetCategory} (user preference).`);
+            targetCategory = pivotMap[targetCategory] || "hands_on";
+        }
+    } else {
+        console.log(`[Engine] 🎯 Failure Pivot: Overriding guards to force pedagogical shift to ${targetCategory}`);
     }
 
-    // 🛡️ PREFERENCE-AWARE PIVOT: Never pivot to what the user already prefers
-    if (targetCategory === currentPref) {
-        console.log(`[Engine] 🛡️ Preference Guard: Skipping ${targetCategory} (user preference).`);
+    // 🏆 FINAL ANTI-LOOP: Ensure we NEVER land back on the style that just failed
+    if (targetCategory === pivotBaseCategory) {
         targetCategory = pivotMap[targetCategory] || "hands_on";
     }
 

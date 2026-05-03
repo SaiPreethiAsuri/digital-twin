@@ -35,11 +35,9 @@ const triggerSearchForTopic = async (topicId, contextTitle = "", roadmapId = "")
     
     const searchTerm = topic?.topicTitle || topicId;
 
-    // 🏆 QUOTA OPTIMIZATION: One master search for videos
-    const masterResults = await searchYouTubeOptimized(searchTerm, "all", contextTitle, topicId, roadmapId);
+    const usedVideoIds = new Set();
 
     for (const contentType of SUPPORTED_CONTENT_TYPES) {
-
       /* ---------- CHECK EXISTING COUNT ---------- */
       const existingCount = await Content.countDocuments({
         topicId,
@@ -67,8 +65,12 @@ const triggerSearchForTopic = async (topicId, contextTitle = "", roadmapId = "")
       }
 
       /* ---------- VIDEO DISCOVERY (YOUTUBE) ---------- */
-      const typeMatchedVideos = filterByContentTypeSignal(masterResults, contentType);
-      const selectedVideos = (typeMatchedVideos.length ? typeMatchedVideos : masterResults).slice(0, MAX_RESULTS_PER_SEARCH);
+      console.log(`[Discovery] 🎥 Fetching style-specific content for ${topicId}: ${contentType}`);
+      const styleResults = await searchYouTubeOptimized(searchTerm, contentType, contextTitle, topicId, roadmapId);
+      
+      // Filter out videos already used in other slots for this topic
+      const uniqueResults = styleResults.filter(v => !usedVideoIds.has(v.videoId || v.id));
+      const selectedVideos = (uniqueResults.length ? uniqueResults : styleResults).slice(0, MAX_RESULTS_PER_SEARCH);
 
       for (const video of selectedVideos) {
         const normalizedContent = normalizeYouTubeContent(
@@ -76,6 +78,8 @@ const triggerSearchForTopic = async (topicId, contextTitle = "", roadmapId = "")
           topicId,
           contentType
         );
+
+        usedVideoIds.add(video.videoId || video.id);
 
         await Content.updateOne(
           { contentId: normalizedContent.contentId },

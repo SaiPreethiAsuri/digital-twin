@@ -76,22 +76,26 @@ export const Roadmap: React.FC = () => {
     return () => window.removeEventListener('REFRESH_ROADMAP', handleRefresh);
   }, [roadmapId, userId]);
 
-  // 📡 Context Broadcaster: Lock the simulation target to the current topic
+  // 📡 Context Broadcaster: Lock the simulation target to the current topic AND selected style
   useEffect(() => {
     if (activeStepIdx !== undefined && roadmap?.steps[activeStepIdx]) {
       const step = roadmap.steps[activeStepIdx];
       const topic = step.topics[activeTopicIdx];
+      const content = topic?.contents[selectedContentIdx];
+      
       if (topic) {
         window.dispatchEvent(new CustomEvent('SET_SIM_TARGET', {
           detail: {
             stepId: step.stepId,
             topicId: topic.topicId,
-            topicTitle: topic.topicTitle
+            topicTitle: topic.topicTitle,
+            contentId: content?.contentId,
+            contentType: content?.contentType || 'video'
           }
         }));
       }
     }
-  }, [activeStepIdx, activeTopicIdx, roadmap]);
+  }, [activeStepIdx, activeTopicIdx, selectedContentIdx, roadmap]);
 
 
 

@@ -13,13 +13,12 @@ const generateInteractionId = () =>
   Math.random().toString(36).slice(2, 8);
 
 const startContent = async (req, res) => {
+  const { userId, topicId, contentId } = req.body;
+  console.log(`[Content Controller] 📥 UI Interaction: User ${userId} is starting content ${contentId} for topic ${topicId}`);
   try {
     const {
-      userId,
       roadmapId,
       stepId,
-      topicId,
-      contentId,
       wasRecommended,
       rankingScore,
       modelUsed,
@@ -87,6 +86,16 @@ const startContent = async (req, res) => {
     const interaction = await UserContentInteraction.create(
       interactionPayload
     );
+
+    /* ---------- SYNC EFFECTIVE SELECTION ---------- */
+    // This anchors the user's click to the "Active Slot" so the simulator knows what to record
+    const UserTopicProgress = require("../../models/UserTopicProgress");
+    await UserTopicProgress.updateOne(
+      { userId, roadmapId, topicId },
+      { $set: { effectiveContentId: contentId } }
+    ).catch(err => console.error(`[Content Controller] ⚠️ Selection Sync Failed:`, err.message));
+
+    console.log(`[Content Controller] ⚓ Selection Anchored: ${contentId} is now the effective content for ${topicId}`);
 
     /* ---------- RESPONSE ---------- */
     return res.status(201).json({
