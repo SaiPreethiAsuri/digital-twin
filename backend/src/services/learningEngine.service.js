@@ -519,8 +519,22 @@ const processTopicResult = async ({
         await User.findOneAndUpdate({ userId }, {
           $pull: { confusionTopics: topicId },
           $addToSet: { clarityTopics: topicId },
-          $inc: { confusionLevel: -1 } 
+          $inc: { confusionLevel: -1 }
         });
+        // 🏆 CLEAR THE SLATE: If topic is completed, reset confusion level to zero and move to clarity
+        if (progress.status === "COMPLETED") {
+            console.log(`[Engine] Topic ${topicId} Completed. Resetting confusion level to 0.`);
+            await User.updateOne(
+                { userId },
+                { 
+                    $set: { confusionLevel: 0 },
+                    $pull: { confusionTopics: topicId },
+                    $addToSet: { clarityTopics: topicId }
+                }
+            );
+        } else {
+            await User.updateOne({ userId, confusionLevel: { $lt: 0 } }, { $set: { confusionLevel: 0 } });
+        }
         
         progress.activeRecommendations = []; // Clear current focus
       } else {

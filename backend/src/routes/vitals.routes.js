@@ -18,12 +18,17 @@ router.get("/:userId", async (req, res) => {
     let latestProgress;
     
     if (targetTopicId) {
-        latestProgress = await UserTopicProgress.findOne({ userId, topicId: targetTopicId }).lean();
+        latestProgress = await UserTopicProgress.findOne({ userId, topicId: targetTopicId }).sort({ updatedAt: -1 }).lean();
     } else {
         latestProgress = await UserTopicProgress.findOne({ userId }).sort({ updatedAt: -1 }).lean();
     }
 
-    const roadmapId = latestProgress?.roadmapId || "bootstrap_roadmap";
+    // 🎯 Detect target roadmap (Prioritize active topic, fallback to latest activity)
+    let roadmapId = latestProgress?.roadmapId;
+    if (!roadmapId) {
+        const latestLog = await RewardLog.findOne({ userId }).sort({ createdAt: -1 }).select("roadmapId").lean();
+        roadmapId = latestLog?.roadmapId || "bootstrap_roadmap";
+    }
 
     // 🏆 RESILIENT FETCH: Try topic-specific logs first, fallback to user's global recent logs
     let logs = [];
@@ -62,7 +67,7 @@ router.get("/:userId", async (req, res) => {
       } : null,
 
       profile: {
-        confusionLevel: user?.confusionLevel || 0,
+        confusionLevel: Math.max(user?.confusionLevel ?? 0, 0),
         confusionCount: user?.confusionTopics?.length || 0,
         clarityCount: user?.clarityTopics?.length || 0,
         recentTopics: {
@@ -95,31 +100,25 @@ router.post("/simulate", async (req, res) => {
     const UserContentInteraction = require("../../models/UserContentInteraction");
     const UserTopicProgress = require("../../models/UserTopicProgress");
 
-    // Dynamic Context Finding
-    let roadmapId = reqRoadmapId;
-    let stepId = reqStepId;
-    let topicId = reqTopicId;
+    // 🎯 Use provided IDs if available, otherwise find active context
+    let targetRoadmapId = req.body.roadmapId;
+    let targetStepId = req.body.stepId;
+    let targetTopicId = req.body.topicId;
 
-    if (!roadmapId || !stepId || !topicId) {
-        // Find the user's latest in-progress or earliest incomplete topic
+    if (!targetRoadmapId || !targetStepId || !targetTopicId) {
         const activeProgress = await UserTopicProgress.findOne({ 
             userId, 
-            ...(reqRoadmapId ? { roadmapId: reqRoadmapId } : {}),
             status: { $in: ["IN_PROGRESS", "NOT_STARTED"] } 
-        }).sort({ status: 1, stepId: 1, topicId: 1 }).lean(); // status: 1 (Ascending) puts 'IN_PROGRESS' (I) before 'NOT_STARTED' (N)
+        }).sort({ updatedAt: -1 }).lean();
 
-
-        if (activeProgress) {
-            roadmapId = activeProgress.roadmapId;
-            stepId = activeProgress.stepId;
-            topicId = activeProgress.topicId;
-        } else {
-            // Hard fallback to ensure NO UNDEFINED IDs
-            roadmapId = roadmapId || "bootstrap_roadmap";
-            stepId = stepId || "bootstrap_step";
-            topicId = topicId || "bootstrap_topic";
-        }
+        targetRoadmapId = targetRoadmapId || activeProgress?.roadmapId || "bootstrap_roadmap";
+        targetStepId = targetStepId || activeProgress?.stepId || "bootstrap_step";
+        targetTopicId = targetTopicId || activeProgress?.topicId || "bootstrap_topic";
     }
+
+    const roadmapId = targetRoadmapId;
+    const stepId = targetStepId;
+    const topicId = targetTopicId;
 
     const scenarios = {
       SUCCESS: { result: "PASSED", score: 1.0, duration: 120 },

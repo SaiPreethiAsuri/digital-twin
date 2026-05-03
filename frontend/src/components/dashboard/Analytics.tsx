@@ -365,16 +365,16 @@ export const Analytics: React.FC = () => {
           const PAD = { top: 20, right: 24, bottom: 40, left: 44 };
           const innerW = W - PAD.left - PAD.right;
           const innerH = H - PAD.top - PAD.bottom;
-          const maxHours = Math.max(...activity.map((d: any) => d.durationHours), 1);
+          const maxMins = Math.max(...activity.map((d: any) => d.duration), 1);
           const n = activity.length;
           const xOf = (i: number) => PAD.left + (n > 1 ? (i / (n - 1)) * innerW : innerW / 2);
-          const yOf = (v: number) => PAD.top + innerH - (v / maxHours) * innerH;
-          const yMid = (maxHours / 2).toFixed(1);
-          const pts = activity.map((d: any, i: number) => `${xOf(i)},${yOf(d.durationHours)}`).join(' ');
+          const yOf = (v: number) => PAD.top + innerH - (v / maxMins) * innerH;
+          const yMid = Math.round(maxMins / 2);
+          const pts = activity.map((d: any, i: number) => `${xOf(i)},${yOf(d.duration)}`).join(' ');
           const areaD = [
             `M ${xOf(0)},${yOf(0)}`,
-            `L ${xOf(0)},${yOf(activity[0].durationHours)}`,
-            ...activity.slice(1).map((d: any, i: number) => `L ${xOf(i + 1)},${yOf(d.durationHours)}`),
+            `L ${xOf(0)},${yOf(activity[0].duration)}`,
+            ...activity.slice(1).map((d: any, i: number) => `L ${xOf(i + 1)},${yOf(d.duration)}`),
             `L ${xOf(n - 1)},${yOf(0)}`,
             'Z'
           ].join(' ');
@@ -388,7 +388,7 @@ export const Analytics: React.FC = () => {
                 </div>
                 <div className="ip-legend">
                   <span className="ip-legend-dot" />
-                  <span className="ip-legend-label">Duration (Hours)</span>
+                  <span className="ip-legend-label">Duration (Minutes)</span>
                 </div>
               </div>
 
@@ -405,7 +405,7 @@ export const Analytics: React.FC = () => {
                 </defs>
 
                 {/* Horizontal grid lines + Y labels */}
-                {[0, yMid, maxHours].map((tick, ti) => (
+                {[0, yMid, maxMins].map((tick, ti) => (
                   <g key={ti}>
                     <line
                       x1={PAD.left} y1={yOf(Number(tick))}
@@ -417,7 +417,7 @@ export const Analytics: React.FC = () => {
                       textAnchor="end"
                       fontSize="11" fontWeight="700"
                       fill="rgba(255,255,255,0.35)"
-                    >{tick}h</text>
+                    >{tick}m</text>
                   </g>
                 ))}
 
@@ -438,29 +438,29 @@ export const Analytics: React.FC = () => {
                 {activity.map((d: any, i: number) => (
                   <g key={i} className="ip-point-group">
                     {/* outer ring */}
-                    <circle cx={xOf(i)} cy={yOf(d.count)} r="6"
+                    <circle cx={xOf(i)} cy={yOf(d.duration)} r="6"
                       fill="#006a61" fillOpacity="0.2" />
                     {/* inner dot */}
-                    <circle cx={xOf(i)} cy={yOf(d.durationHours)} r="3.5"
-                      fill={d.durationHours > 0 ? '#00a896' : 'rgba(255,255,255,0.2)'}
-                      stroke={d.durationHours > 0 ? '#006a61' : 'transparent'}
+                    <circle cx={xOf(i)} cy={yOf(d.duration)} r="3.5"
+                      fill={d.duration > 0 ? '#00a896' : 'rgba(255,255,255,0.2)'}
+                      stroke={d.duration > 0 ? '#006a61' : 'transparent'}
                       strokeWidth="1.5"
                     />
-                    {/* count label above dot */}
-                    {d.durationHours > 0 && (
+                    {/* minutes label above dot */}
+                    {d.duration > 0 && (
                       <text
-                        x={xOf(i)} y={yOf(d.durationHours) - 10}
+                        x={xOf(i)} y={yOf(d.duration) - 10}
                         textAnchor="middle"
                         fontSize="11" fontWeight="800"
                         fill="#00a896"
-                      >{d.durationHours}h</text>
+                      >{d.duration}m</text>
                     )}
                     {/* X axis day label */}
                     <text
                       x={xOf(i)} y={H - 6}
                       textAnchor="middle"
                       fontSize="11" fontWeight="700"
-                      fill={d.count > 0 ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.25)'}
+                      fill={d.duration > 0 ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.25)'}
                     >{d.day}</text>
                   </g>
                 ))}

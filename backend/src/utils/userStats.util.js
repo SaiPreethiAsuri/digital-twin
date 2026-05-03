@@ -18,9 +18,10 @@ const getUserStats = async (userId, roadmapId, session = null) => {
   ]);
 
   if (!interactions.length) {
+    console.log(`[userStats.util] Debug: No interactions found for ${userId}. Returning 0 defaults.`);
     return {
       totalAttempts: 0,
-      overallSuccessRate: 0.5,
+      overallSuccessRate: 0,
       categorySuccessRates: { visual: 0, conceptual: 0, hands_on: 0, article: 0 },
       recentFailures: 0,
       avgTimeSpent: 0,
@@ -57,6 +58,7 @@ const getUserStats = async (userId, roadmapId, session = null) => {
   });
 
   const overallSuccessRate = totalPass / totalAttempts;
+  console.log(`[userStats.util] Debug: totalPass=${totalPass}, totalAttempts=${totalAttempts}, rate=${overallSuccessRate}`);
   const categorySuccessRates = { visual: 0, conceptual: 0, hands_on: 0, article: 0 };
   
   // Fill with actual data

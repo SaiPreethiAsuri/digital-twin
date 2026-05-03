@@ -21,6 +21,20 @@
     color: var(--secondary);
 }
 
+.vitals-title-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.sync-time {
+    font-size: 0.6rem;
+    color: #94a3b8;
+    margin-left: 1.6rem;
+    margin-top: -2px;
+    font-weight: 600;
+}
+
+
 .status-dot {
     width: 8px;
     height: 8px;

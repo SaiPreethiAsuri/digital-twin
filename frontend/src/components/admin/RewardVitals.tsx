@@ -68,16 +68,23 @@ const RewardVitals: React.FC<RewardVitalsProps> = ({ targetTopicId }) => {
   const [vitals, setVitals] = useState<VitalsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [pulse, setPulse] = useState(false);
+  const [lastSync, setLastSync] = useState<string>("");
 
   const lastLogId = React.useRef<string | null>(null);
+  const lastTopicId = React.useRef<string | undefined>(targetTopicId);
 
   useEffect(() => {
     const userId = localStorage.getItem('userId') || 'bootstrap_user';
     
+    // 🎯 STICKY TOPIC LOGIC: If the parent briefly sends null (during roadmap refresh), 
+    // we stick to the last known ID to prevent the "flicker-back" to global stats.
+    const effectiveTopicId = targetTopicId || lastTopicId.current;
+    if (targetTopicId) lastTopicId.current = targetTopicId;
+
     const fetchVitals = async () => {
       try {
         const url = new URL(`http://localhost:5000/api/vitals/${userId}`);
-        if (targetTopicId) url.searchParams.append('topicId', targetTopicId);
+        if (effectiveTopicId) url.searchParams.append('topicId', effectiveTopicId);
         
         const res = await fetch(url.toString());
         const data = await res.json();
@@ -89,6 +96,7 @@ const RewardVitals: React.FC<RewardVitalsProps> = ({ targetTopicId }) => {
         }
         
         setVitals(data);
+        setLastSync(new Date().toLocaleTimeString());
       } catch (err) {
         console.error("Vitals poll failed:", err);
       } finally {
@@ -100,21 +108,22 @@ const RewardVitals: React.FC<RewardVitalsProps> = ({ targetTopicId }) => {
     window.addEventListener('REFRESH_VITALS', handleRefresh);
 
     fetchVitals();
-    const interval = setInterval(fetchVitals, 3000);
     return () => {
-        clearInterval(interval);
         window.removeEventListener('REFRESH_VITALS', handleRefresh);
     };
   }, [targetTopicId]);
 
-  if (loading || !vitals) return <div className="vitals-loading">Syncing Telemetry...</div>;
+  if (loading && !vitals) return <div className="vitals-loading">Syncing Telemetry...</div>;
 
   const latest = vitals.latestLogs[0];
 
   return (
     <div className={`reward-vitals-container ${pulse ? 'pulse-active' : ''}`}>
       <div className="vitals-header">
-        <h4><span className="material-symbols-outlined">analytics</span> Live Learner Telemetry</h4>
+        <div className="vitals-title-group">
+            <h4><span className="material-symbols-outlined">analytics</span> Live Learner Telemetry</h4>
+            <span className="sync-time">Last Sync: {lastSync}</span>
+        </div>
         <div className={`status-dot ${pulse ? 'active' : ''}`}></div>
       </div>
 
