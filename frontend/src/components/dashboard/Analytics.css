@@ -739,18 +739,18 @@
   margin-top: 0.25rem;
 }
 
-.ip-legend-dot {
+.ip-legend-glow {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #006a61;
-  box-shadow: 0 0 6px rgba(0, 168, 150, 0.6);
+  background: #00a896;
+  box-shadow: 0 0 12px #00a896;
   flex-shrink: 0;
 }
 
 .ip-legend-label {
   font-size: 0.8rem;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--on-surface-variant);
 }
 
@@ -761,17 +761,36 @@
   overflow: visible;
 }
 
-.ip-point-group circle {
-  transition: r 0.15s ease;
+.animate-draw-path {
+  stroke-dasharray: 1000;
+  stroke-dashoffset: 1000;
+  animation: draw 2.5s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
-.ip-point-group:hover circle:first-child {
-  r: 10;
-  fill-opacity: 0.3;
+@keyframes draw {
+  to { stroke-dashoffset: 0; }
 }
 
-.ip-point-group:hover circle:last-of-type {
-  r: 5;
+.animate-pulse-slow {
+  transform-origin: center;
+  animation: pulse-ring 3s ease-in-out infinite;
+}
+
+@keyframes pulse-ring {
+  0%, 100% { r: 6; opacity: 0.2; }
+  50% { r: 10; opacity: 0.4; }
+}
+
+.ip-tooltip-label {
+  opacity: 0;
+  transform: translateY(8px);
+  transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  pointer-events: none;
+}
+
+.ip-point-group:hover .ip-tooltip-label {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 /* legacy tracker classes kept so no broken references */

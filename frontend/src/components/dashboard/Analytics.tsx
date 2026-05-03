@@ -380,14 +380,14 @@ export const Analytics: React.FC = () => {
           ].join(' ');
 
           return (
-            <div className="ip-card bento-col-12">
+            <div className="ip-card bento-col-12 glass-premium">
               <div className="ip-header">
                 <div>
                   <h3 className="ip-title">Interaction Pattern</h3>
                   <p className="ip-subtitle">Daily learning events — last 7 days</p>
                 </div>
                 <div className="ip-legend">
-                  <span className="ip-legend-dot" />
+                  <div className="ip-legend-glow"></div>
                   <span className="ip-legend-label">Duration (Minutes)</span>
                 </div>
               </div>
@@ -399,9 +399,13 @@ export const Analytics: React.FC = () => {
               >
                 <defs>
                   <linearGradient id="ip-area-grad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#006a61" stopOpacity="0.35" />
-                    <stop offset="100%" stopColor="#006a61" stopOpacity="0.02" />
+                    <stop offset="0%" stopColor="#00a896" stopOpacity="0.25" />
+                    <stop offset="100%" stopColor="#00a896" stopOpacity="0" />
                   </linearGradient>
+                  <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+                    <feGaussianBlur stdDeviation="3" result="blur" />
+                    <feComposite in="SourceGraphic" in2="blur" operator="over" />
+                  </filter>
                 </defs>
 
                 {/* Horizontal grid lines + Y labels */}
@@ -416,51 +420,62 @@ export const Analytics: React.FC = () => {
                       x={PAD.left - 8} y={yOf(Number(tick)) + 4}
                       textAnchor="end"
                       fontSize="11" fontWeight="700"
-                      fill="rgba(255,255,255,0.35)"
+                      fill="var(--on-surface-variant)"
                     >{tick}m</text>
                   </g>
                 ))}
 
-                {/* Area fill */}
-                <path d={areaD} fill="url(#ip-area-grad)" />
-
-                {/* Line */}
-                <polyline
-                  points={pts}
-                  fill="none"
-                  stroke="#006a61"
-                  strokeWidth="2.5"
-                  strokeLinejoin="round"
-                  strokeLinecap="round"
-                />
+                {/* Curved Path Logic */}
+                {(() => {
+                  if (n < 2) return null;
+                  let d = `M ${xOf(0)},${yOf(activity[0].duration)}`;
+                  for (let i = 0; i < n - 1; i++) {
+                    const x1 = xOf(i), y1 = yOf(activity[i].duration);
+                    const x2 = xOf(i + 1), y2 = yOf(activity[i + 1].duration);
+                    const cx = (x1 + x2) / 2;
+                    d += ` C ${cx},${y1} ${cx},${y2} ${x2},${y2}`;
+                  }
+                  const areaPath = d + ` L ${xOf(n-1)},${yOf(0)} L ${xOf(0)},${yOf(0)} Z`;
+                  return (
+                    <>
+                      <path d={areaPath} fill="url(#ip-area-grad)" />
+                      <path d={d} fill="none" stroke="#00a896" strokeWidth="3" strokeLinecap="round" filter="url(#glow)" className="animate-draw-path" />
+                    </>
+                  );
+                })()}
 
                 {/* Data points + X labels */}
                 {activity.map((d: any, i: number) => (
                   <g key={i} className="ip-point-group">
-                    {/* outer ring */}
-                    <circle cx={xOf(i)} cy={yOf(d.duration)} r="6"
-                      fill="#006a61" fillOpacity="0.2" />
-                    {/* inner dot */}
-                    <circle cx={xOf(i)} cy={yOf(d.duration)} r="3.5"
-                      fill={d.duration > 0 ? '#00a896' : 'rgba(255,255,255,0.2)'}
-                      stroke={d.duration > 0 ? '#006a61' : 'transparent'}
-                      strokeWidth="1.5"
-                    />
-                    {/* minutes label above dot */}
+                    {/* Pulsing Outer Ring */}
                     {d.duration > 0 && (
-                      <text
-                        x={xOf(i)} y={yOf(d.duration) - 10}
-                        textAnchor="middle"
-                        fontSize="11" fontWeight="800"
-                        fill="#00a896"
-                      >{d.duration}m</text>
+                      <circle cx={xOf(i)} cy={yOf(d.duration)} r="8"
+                        fill="#00a896" fillOpacity="0.15" className="animate-pulse-slow" />
+                    )}
+                    {/* Inner core */}
+                    <circle cx={xOf(i)} cy={yOf(d.duration)} r="4"
+                      fill={d.duration > 0 ? '#00a896' : 'var(--outline-variant)'}
+                      className="transition-all duration-300"
+                    />
+                    {/* Floating minutes label */}
+                    {d.duration > 0 && (
+                      <g className="ip-tooltip-label">
+                         <rect x={xOf(i) - 14} y={yOf(d.duration) - 24} width="28" height="16" rx="4" fill="#00a896" />
+                         <text
+                            x={xOf(i)} y={yOf(d.duration) - 13}
+                            textAnchor="middle"
+                            fontSize="9" fontWeight="900"
+                            fill="#ffffff"
+                         >{d.duration}m</text>
+                      </g>
                     )}
                     {/* X axis day label */}
                     <text
                       x={xOf(i)} y={H - 6}
                       textAnchor="middle"
-                      fontSize="11" fontWeight="700"
-                      fill={d.duration > 0 ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.25)'}
+                      fontSize="10" fontWeight="800"
+                      fill={d.duration > 0 ? 'var(--on-surface)' : 'var(--on-surface-variant)'}
+                      style={{ opacity: d.duration > 0 ? 1 : 0.4 }}
                     >{d.day}</text>
                   </g>
                 ))}
