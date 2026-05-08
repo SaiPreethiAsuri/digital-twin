@@ -286,7 +286,8 @@
   box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
 }
 
-.stat-card:first-child { margin-top: 3rem; }
+
+
 
 .stat-number {
   font-size: 2.25rem;

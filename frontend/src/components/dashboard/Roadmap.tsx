@@ -10,7 +10,7 @@ export const Roadmap: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [activeStepIdx, setActiveStepIdx] = useState(0);
   const [activeTopicIdx, setActiveTopicIdx] = useState(0);
-  const [selectedContentIdx, setSelectedContentIdx] = useState(0);
+  const [selectedContentId, setSelectedContentId] = useState<string | null>(null);
   const [showPivotToast, setShowPivotToast] = useState(false);
   const [weights, setWeights] = useState<any>(null);
 
@@ -30,11 +30,25 @@ export const Roadmap: React.FC = () => {
       setWeights(wData);
       
       if (response.ok) {
-        const incompleteStepIdx = data.steps.findIndex((s: any) => s.status !== 'COMPLETED');
-        const nextStepIdx = incompleteStepIdx !== -1 ? incompleteStepIdx : 0;
-        const stepTopics = data.steps[nextStepIdx]?.topics || [];
-        const firstIncompleteTopic = stepTopics.findIndex((t: any) => t.progress?.status !== 'COMPLETED');
-        const newTopicIdx = firstIncompleteTopic !== -1 ? firstIncompleteTopic : 0;
+        const state = (location.state as any) || {};
+        
+        let finalStepIdx = data.steps.findIndex((s: any) => s.status !== 'COMPLETED');
+        if (finalStepIdx === -1) finalStepIdx = 0;
+
+        let finalTopicIdx = (data.steps[finalStepIdx]?.topics || []).findIndex((t: any) => t.progress?.status !== 'COMPLETED');
+        if (finalTopicIdx === -1) finalTopicIdx = 0;
+
+        // 🎯 RESUME OVERRIDE: If we have explicit target state from 'Resume Last Session'
+        if (state.autoOpenStep) {
+            const sIdx = data.steps.findIndex((s: any) => s.stepId === state.autoOpenStep);
+            if (sIdx !== -1) {
+                finalStepIdx = sIdx;
+                if (state.autoOpenTopic) {
+                    const tIdx = data.steps[sIdx].topics.findIndex((t: any) => t.topicId === state.autoOpenTopic);
+                    if (tIdx !== -1) finalTopicIdx = tIdx;
+                }
+            }
+        }
 
         setRoadmap(data);
 
@@ -44,27 +58,24 @@ export const Roadmap: React.FC = () => {
         }
 
         if (isSim) {
-          const currentTopicProgress = stepTopics[newTopicIdx]?.progress;
+          const currentTopicProgress = (data.steps[finalStepIdx]?.topics || [])[finalTopicIdx]?.progress;
           const isPivot = currentTopicProgress?.lastAttemptResult === 'FAILED' ||
                           currentTopicProgress?.lastAttemptResult === 'STRENGTHENING';
 
           if (isPivot) {
-            // Show toast immediately — no delay for failure/strengthening
             setShowPivotToast(true);
             setTimeout(() => setShowPivotToast(false), 6000);
-            // Update indices immediately so the pivot content is visible right away
-            setActiveStepIdx(nextStepIdx);
-            setActiveTopicIdx(newTopicIdx);
+            setActiveStepIdx(finalStepIdx);
+            setActiveTopicIdx(finalTopicIdx);
           } else {
-            // SUCCESS: brief pause so the completion tick-mark is visible before advancing
             setTimeout(() => {
-              setActiveStepIdx(nextStepIdx);
-              setActiveTopicIdx(newTopicIdx);
+              setActiveStepIdx(finalStepIdx);
+              setActiveTopicIdx(finalTopicIdx);
             }, 1200);
           }
         } else {
-          setActiveStepIdx(nextStepIdx);
-          setActiveTopicIdx(newTopicIdx);
+          setActiveStepIdx(finalStepIdx);
+          setActiveTopicIdx(finalTopicIdx);
         }
       }
     } catch (err) {
@@ -77,11 +88,9 @@ export const Roadmap: React.FC = () => {
   useEffect(() => {
     fetchRoadmap();
     
-    // Listen for simulation triggers from the Engine Tuner
     const handleRefresh = (e: any) => {
         const simData = e.detail;
         console.log("[Roadmap] Refresh signal received:", simData);
-        // Use the signal type as the discriminator for silent handling if it's a weight update
         fetchRoadmap(true, simData?.nextEffectiveId || simData?.type);
     };
     window.addEventListener('REFRESH_ROADMAP', handleRefresh);
@@ -93,7 +102,7 @@ export const Roadmap: React.FC = () => {
     if (activeStepIdx !== undefined && roadmap?.steps[activeStepIdx]) {
       const step = roadmap.steps[activeStepIdx];
       const topic = step.topics[activeTopicIdx];
-      const content = topic?.contents[selectedContentIdx];
+      const content = topic?.contents.find((c: any) => c.contentId === selectedContentId) || topic?.contents[0];
       
       if (topic) {
         window.dispatchEvent(new CustomEvent('SET_SIM_TARGET', {
@@ -107,9 +116,7 @@ export const Roadmap: React.FC = () => {
         }));
       }
     }
-  }, [activeStepIdx, activeTopicIdx, selectedContentIdx, roadmap]);
-
-
+  }, [activeStepIdx, activeTopicIdx, selectedContentId, roadmap]);
 
   // Content selection logic: Auto-selection via precedence and Competitive Mode
   useEffect(() => {
@@ -130,24 +137,19 @@ export const Roadmap: React.FC = () => {
         const isCompetitive = parseFloat(w.loopWeight || 0) === maxWeight && maxWeight > 0;
 
         if (isCompetitive) {
-          console.log(`[Roadmap] Competitive Mode Active (Loop Weight dominant). Auto-selecting Slot 0 (Shortest)`);
-          setSelectedContentIdx(0);
+          console.log(`[Roadmap] Competitive Mode Active. Selecting Shortest Content.`);
+          const sorted = [...topic.contents].sort((a: any, b: any) => (a.durationSeconds || 300) - (b.durationSeconds || 300));
+          setSelectedContentId(sorted[0]?.contentId);
           return;
         }
 
-        // 🧪 STANDARD PRECEDENCE: 1. Pivot (Refined Strategy) | 2. AI Recommended (Effective) | 3. Index 0
-        let targetIdx = topic.contents.findIndex((c: any) => c.pathLabel === "Refined Strategy");
+        // 🧪 STANDARD PRECEDENCE: 1. Pivot | 2. AI Recommended | 3. Index 0
+        let target = topic.contents.find((c: any) => c.pathLabel === "Refined Strategy");
+        if (!target) target = topic.contents.find((c: any) => c.isEffective);
+        if (!target) target = topic.contents.find((c: any) => c.pathType === 'AI_RECOMMENDED');
+        if (!target) target = topic.contents[0];
         
-        if (targetIdx === -1) {
-            targetIdx = topic.contents.findIndex((c: any) => c.isEffective);
-        }
-        
-        if (targetIdx === -1) {
-            targetIdx = topic.contents.findIndex((c: any) => c.pathType === 'AI_RECOMMENDED');
-        }
-        
-        console.log(`[Roadmap] Auto-selecting content for topic: ${topic.topicId} | Target Index: ${targetIdx}`);
-        setSelectedContentIdx(targetIdx !== -1 ? targetIdx : 0);
+        setSelectedContentId(target?.contentId || null);
       }
     }
   }, [activeTopicIdx, roadmap, weights]);
@@ -157,7 +159,7 @@ export const Roadmap: React.FC = () => {
 
   const currentStep = roadmap.steps[activeStepIdx];
   const currentTopic = currentStep?.topics[activeTopicIdx];
-  const selectedContent = currentTopic?.contents[selectedContentIdx];
+  const selectedContent = currentTopic?.contents.find((c: any) => c.contentId === selectedContentId) || currentTopic?.contents[0];
   const completedCount = roadmap.steps.filter((s:any)=>s.status==='COMPLETED').length;
   const progressPercent = Math.round((completedCount / roadmap.steps.length) * 100);
 
@@ -318,7 +320,7 @@ export const Roadmap: React.FC = () => {
                      const isUserPref = !isComp && (c.pathType === 'USER_PREFERRED' || (i === 0 && !c.pathType));
                      
                      return (
-                         <div key={i} className={`path-select-card ${selectedContentIdx === i ? 'active' : ''}`} onClick={() => setSelectedContentIdx(i)}>
+                          <div key={c.contentId} className={`path-select-card ${selectedContentId === c.contentId ? 'active' : ''}`} onClick={() => setSelectedContentId(c.contentId)}>
                             <div className={`path-icon-box ${isRecommended ? 'bg-rec' : isUserPref ? 'bg-pref' : 'bg-opt'}`}>
                                <span className="material-symbols-outlined">
                                   {isRecommended ? 'auto_awesome' : isUserPref ? 'person' : 'info'}

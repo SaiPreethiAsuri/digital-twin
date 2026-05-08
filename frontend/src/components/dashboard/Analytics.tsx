@@ -131,16 +131,23 @@ export const Analytics: React.FC = () => {
           </div>
           {summary.lastReward ? (
             <>
-              <div className="gi-title">
-                {summary.lastReward.reward > 0 ? 'Mastery Boost' : 'Learning Lesson'}
-              </div>
-              <div className="gi-stat-row">
-                <span className="gi-style-tag">{summary.lastReward.contentType?.replace('_', ' ') || 'visual'}</span>
-                <span className="gi-contribution">
-                  <span className="gi-contribution-sign">+</span>
-                  {summary.lastReward.masteryContribution?.toFixed(3)}
-                </span>
-                <span className="gi-contribution-label">to expertise</span>
+              <div className="gi-title">Total Session Growth</div>
+              <div className="gi-stat-grid">
+                <div className="gi-stat-row">
+                  <span className="gi-style-tag">Global Progress</span>
+                  <div className="gi-contribution-group">
+                    <span className="gi-contribution mastery text-primary">
+                      <span className="gi-contribution-sign">+</span>
+                      {summary.lastReward.totalMastery?.toFixed(2)}
+                      <span className="gi-contribution-label"> mastery</span>
+                    </span>
+                    <span className="gi-contribution clarity text-success">
+                      <span className="gi-contribution-sign">+</span>
+                      {(summary.lastReward.totalClarity || 0).toFixed(2)}
+                      <span className="gi-contribution-label"> clarity</span>
+                    </span>
+                  </div>
+                </div>
               </div>
               <div className="gi-divider" />
               <div className="gi-feedback-block">
@@ -149,9 +156,11 @@ export const Analytics: React.FC = () => {
                   <span className="gi-feedback-title">Pedagogical Feedback</span>
                 </div>
                 <p className="gi-feedback-text">
-                  {summary.lastReward.reward > 0.8
-                    ? "High efficiency detected. You are resonating well with this content style."
-                    : "Steady progress. Consider exploring a secondary style to deepen your conceptual anchor."}
+                  {summary.lastReward.totalMastery > 5.0
+                    ? "Exceptional consistency! You have built a solid conceptual foundation across multiple styles."
+                    : summary.lastReward.totalMastery > 2.0
+                    ? "Strong progress. Your cognitive bridge is stabilizing as you master more diverse topics."
+                    : "Steady start. Keep interacting with different content styles to accelerate your mastery curve."}
                 </p>
               </div>
             </>

@@ -16,9 +16,11 @@ const youtube = google.youtube({
  * YouTube Optimized Search Pipeline (Hybrid Gatekeeper Mode)
  * implements Cache-Aside Pattern & Keyword Normalization.
  */
-const searchYouTubeOptimized = async (topicTitle, contentCategory, roadmapTitle = "", topicId = "", stepTitle = "") => {
+const searchYouTubeOptimized = async (topicTitle, contentCategory, roadmapTitle = "", topicId = "", stepTitle = "", excludeIds = []) => {
   const USE_REAL_API = process.env.USE_REAL_API === 'true';
   const keyword = getSearchKeyword(topicId, topicTitle);
+  
+  const excludeSet = new Set(excludeIds);
   
   console.log(`[Curator Gateway] 🛡️ Incoming: topic="${topicTitle}" in Step="${stepTitle}" of Roadmap="${roadmapTitle}"`);
 
@@ -96,7 +98,14 @@ const searchYouTubeOptimized = async (topicTitle, contentCategory, roadmapTitle 
     }
 
     // Deduplicate candidates by their flat string ID
-    const uniqueCandidates = Array.from(new Map(allCandidates.map(v => [v.id, v])).values());
+    let uniqueCandidates = Array.from(new Map(allCandidates.map(v => [v.id, v])).values());
+
+    // --- UNIQUENESS FILTER: Remove videos already used in other content types for this topic ---
+    if (excludeSet.size > 0) {
+        const preFilterCount = uniqueCandidates.length;
+        uniqueCandidates = uniqueCandidates.filter(v => !excludeSet.has(v.id));
+        console.log(`[Curator Gateway] 🛡️ Uniqueness Guard: Filtered out ${preFilterCount - uniqueCandidates.length} already assigned videos.`);
+    }
 
     // --- 5. BATCH VERIFICATION (The "Gold Standard" status check)
     // We check the live status and privacy of all candidates in one cheap call (1 unit for up to 50 videos)
@@ -288,18 +297,28 @@ const executeSearch = async (query) => {
             videoId = v.link.split("v=")[1]?.split("&")[0] || v.link.split("/").pop();
         }
 
+        // Parse duration (Serper usually gives "MM:SS" or "H:MM:SS")
+        let totalSeconds = 0;
+        if (v.duration) {
+            const parts = v.duration.split(':').map(Number);
+            if (parts.length === 2) totalSeconds = parts[0] * 60 + parts[1];
+            else if (parts.length === 3) totalSeconds = parts[0] * 3600 + parts[1] * 60 + parts[2];
+        }
+
         return {
-          id: videoId, // Standardized as string
+          id: videoId,
           snippet: {
             title: v.title,
             description: v.snippet || "",
             channelTitle: v.source || "YouTube Creator",
             thumbnails: { default: { url: v.imageUrl } }
           },
+          durationSeconds: totalSeconds,
           duration: v.duration,
           publishedAt: v.date
         };
-      }).filter(item => item.id);
+      })
+      .filter(item => item.id && item.durationSeconds > 0 && item.durationSeconds <= 1800); // FILTER: Max 30 mins
     } catch (err) {
       console.warn(`[Curator Gateway] ⚠️ Serper Video Search failed, falling back to Official API:`, err.message);
     }

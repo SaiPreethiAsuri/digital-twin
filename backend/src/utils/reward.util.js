@@ -41,8 +41,8 @@ const computeStepReward = async (interaction) => {
 
   // 2. Confusion Change (dC) 
   let dC = 0;
-  if (interaction.quizScore >= 0.8 && interaction.durationSeconds > 60) dC = 1; // Clarity
-  else if (interaction.quizScore < 0.4 || (interaction.durationSeconds < 30 && interaction.quizScore < 0.6)) dC = -1; // Confusion
+  if (interaction.quizScore >= 0.8 && interaction.durationSeconds > 15) dC = 1; // Clarity (Lowered to 15s for testing)
+  else if (interaction.quizScore < 0.4 || (interaction.durationSeconds < 10 && interaction.quizScore < 0.6)) dC = -1; // Confusion
 
   // 3. Strategy Effectiveness (S_t) - Personalization Alignment
   let S_t = 0.4; 

@@ -35,7 +35,11 @@ const triggerSearchForTopic = async (topicId, contextTitle = "", roadmapId = "")
     
     const searchTerm = topic?.topicTitle || topicId;
 
-    const usedVideoIds = new Set();
+    // --- UNIQUNESS GUARD: Pre-load already assigned video IDs for this topic ---
+    const existingContent = await Content.find({ topicId }).select("videoId").lean();
+    const usedVideoIds = new Set(existingContent.map(c => c.videoId).filter(Boolean));
+
+    console.log(`[Discovery] 🛡️ Found ${usedVideoIds.size} existing videos. Ensuring multi-modal uniqueness for: ${searchTerm}`);
 
     for (const contentType of SUPPORTED_CONTENT_TYPES) {
       /* ---------- CHECK EXISTING COUNT ---------- */
@@ -66,7 +70,7 @@ const triggerSearchForTopic = async (topicId, contextTitle = "", roadmapId = "")
 
       /* ---------- VIDEO DISCOVERY (YOUTUBE) ---------- */
       console.log(`[Discovery] 🎥 Fetching style-specific content for ${topicId}: ${contentType}`);
-      const styleResults = await searchYouTubeOptimized(searchTerm, contentType, contextTitle, topicId, roadmapId);
+      const styleResults = await searchYouTubeOptimized(searchTerm, contentType, contextTitle, topicId, roadmapId, Array.from(usedVideoIds));
       
       // Filter out videos already used in other slots for this topic
       const uniqueResults = styleResults.filter(v => !usedVideoIds.has(v.videoId || v.id));

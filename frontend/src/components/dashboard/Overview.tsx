@@ -76,6 +76,32 @@ export const Overview: React.FC = () => {
     }
   };
 
+  const handleResumeLastSession = async () => {
+    if (!userId) return;
+
+    try {
+      const response = await fetch(`http://localhost:5000/api/user/resume?userId=${userId}`);
+      const data = await response.json();
+
+      if (response.ok && data.roadmapId) {
+        // Build navigation path with state to highlight the correct topic
+        navigate(`/dashboard/roadmap?id=${data.roadmapId}`, {
+            state: { 
+                autoOpenTopic: data.topicId,
+                autoOpenStep: data.stepId 
+            }
+        });
+      } else {
+          // If no specific session found, just go to the first roadmap
+          if (roadmaps.length > 0) {
+              navigate(`/dashboard/roadmap?id=${roadmaps[0].roadmapId}`);
+          }
+      }
+    } catch (err) {
+      console.error("Resume failed:", err);
+    }
+  };
+
   return (
     <div className="dashboard-overview">
       <header className="overview-header">
@@ -103,6 +129,7 @@ export const Overview: React.FC = () => {
               <button 
                 className={`quick-action-btn card-glass ${roadmaps.length > 0 ? 'hoverable' : 'disabled-action'}`}
                 disabled={roadmaps.length === 0}
+                onClick={handleResumeLastSession}
               >
                 <span className="fw-medium">Resume Last Session</span>
                 <span className="material-symbols-outlined text-primary action-icon">arrow_forward</span>

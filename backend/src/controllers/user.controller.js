@@ -176,15 +176,24 @@ const resumeUser = async (req, res) => {
       });
     }
 
-    const userRoadmap = await UserRoadmap.findOne({ userId });
-    if (!userRoadmap) {
-      return res.status(200).json({
-        resumeType: "NONE",
-        reason: "No active roadmap found",
-      });
-    }
+    // 1. Identify the most recent Roadmap based on actual activity
+    const lastActivity = await UserContentInteraction.findOne({ userId })
+      .sort({ createdAt: -1 })
+      .lean();
 
-    const { roadmapId } = userRoadmap;
+    let roadmapId = lastActivity?.roadmapId;
+
+    if (!roadmapId) {
+        // Fallback to enrollment if no interactions exist
+        const userRoadmap = await UserRoadmap.findOne({ userId }).sort({ createdAt: -1 });
+        if (!userRoadmap) {
+          return res.status(200).json({
+            resumeType: "NONE",
+            reason: "No active roadmap found",
+          });
+        }
+        roadmapId = userRoadmap.roadmapId;
+    }
 
     const progressDocs = await UserTopicProgress.find({
       userId,
@@ -199,6 +208,7 @@ const resumeUser = async (req, res) => {
       });
     }
 
+    // 1. Check for explicit IN_PROGRESS status
     const inProgress = progressDocs.find(
       (p) => p.status === "IN_PROGRESS"
     );
@@ -209,10 +219,26 @@ const resumeUser = async (req, res) => {
         roadmapId,
         stepId: inProgress.stepId,
         topicId: inProgress.topicId,
-        reason: "You were learning this topic last time",
+        reason: "Picking up where you left off",
       });
     }
 
+    // 2. TEMPORAL FALLBACK: Find the absolute last interaction record
+    const lastInteraction = await UserContentInteraction.findOne({ userId, roadmapId })
+      .sort({ createdAt: -1 })
+      .lean();
+
+    if (lastInteraction) {
+      return res.status(200).json({
+        resumeType: "LAST_SEEN",
+        roadmapId,
+        stepId: lastInteraction.stepId,
+        topicId: lastInteraction.topicId,
+        reason: "Returning to your last active session",
+      });
+    }
+
+    // 3. Check for FAILED topics to retry
     const failed = progressDocs.find(
       (p) =>
         p.lastAttemptResult === "FAILED" &&
@@ -225,7 +251,7 @@ const resumeUser = async (req, res) => {
         roadmapId,
         stepId: failed.stepId,
         topicId: failed.topicId,
-        reason: "You may want to retry this topic",
+        reason: "Let's tackle that challenge again",
       });
     }
 
@@ -348,7 +374,12 @@ const getUserAnalytics = async (req, res) => {
     });
 
     const RewardLog = require("../../models/RewardLog");
-    const lastReward = await RewardLog.findOne({ userId }).sort({ createdAt: -1 }).lean();
+    const allRewards = await RewardLog.find({ userId }).lean();
+    const lastReward = allRewards.length > 0 ? allRewards[allRewards.length - 1] : null;
+
+    // Calculate Cumulative Growth
+    const totalMasteryContribution = allRewards.reduce((acc, r) => acc + (r.masteryContribution || 0), 0);
+    const totalClarityContribution = allRewards.reduce((acc, r) => acc + (r.confusionContribution || 0), 0);
 
     const response = {
       summary: {
@@ -363,8 +394,12 @@ const getUserAnalytics = async (req, res) => {
           lastReward: lastReward ? {
               reward: lastReward.reward,
               masteryContribution: lastReward.masteryContribution,
+              clarityContribution: lastReward.confusionContribution || 0,
               contentType: lastReward.contentType,
-              createdAt: lastReward.createdAt
+              createdAt: lastReward.createdAt,
+              // Add Cumulative Stats
+              totalMastery: totalMasteryContribution,
+              totalClarity: totalClarityContribution
           } : null
       },
       activity: activityData,
