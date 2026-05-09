@@ -3,6 +3,11 @@
   background: #f8faff;
   color: #1a1a2e;
   padding: 2.5rem 4rem;
+  transition: padding 0.4s ease;
+}
+
+body.tuner-open .roadmap-container {
+  padding-left: 1rem;
 }
 
 .roadmap-layout {
@@ -10,6 +15,12 @@
   gap: 3.5rem;
   max-width: 1600px;
   margin: 0 auto;
+  transition: all 0.4s ease;
+}
+
+body.tuner-open .roadmap-layout {
+  margin-left: 0;
+  gap: 1.5rem; /* Reduced from 3.5rem */
 }
 
 /* SIDEBAR NAV */
@@ -18,6 +29,11 @@
   display: flex;
   flex-direction: column;
   gap: 2rem;
+  transition: width 0.4s ease;
+}
+
+body.tuner-open .roadmap-sidebar-nav {
+  width: 300px; /* Reduced from 380px */
 }
 
 .sidebar-card {
@@ -25,6 +41,11 @@
   border-radius: 20px;
   padding: 2.5rem;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.04);
+  transition: padding 0.4s ease;
+}
+
+body.tuner-open .sidebar-card {
+    padding: 1.5rem;
 }
 
 .sidebar-section-title {
@@ -275,6 +296,10 @@
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 1.5rem;
+}
+
+body.tuner-open .path-cards-grid {
+    grid-template-columns: repeat(3, minmax(150px, 1fr));
 }
 
 .path-select-card {
