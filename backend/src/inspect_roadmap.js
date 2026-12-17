@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-require('dotenv').config();
+require('./config/loadEnv');
 
 async function inspect() {
     await mongoose.connect(process.env.MONGO_URI);

@@ -9,12 +9,13 @@ jspm_packages/
 *.swp
 *.swo
 
-# Environment variables
-.env
+# Environment variables (commit .env templates; keep secrets in .env.local)
 .env.local
-.env.development.local
-.env.test.local
-.env.production.local
+.env.*.local
+.env*.local
+
+# Lockfiles
+package-lock.json
 
 # Production builds
 dist/

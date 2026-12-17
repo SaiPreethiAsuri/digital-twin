@@ -1,7 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 const mongoose = require("mongoose");
-require("dotenv").config({ path: path.join(__dirname, "..", ".env") });
+require("../src/config/loadEnv");
 
 const User = require("../models/User");
 const Roadmap = require("../models/Roadmap");

@@ -1,5 +1,5 @@
 const mongoose = require("mongoose");
-require("dotenv").config();
+require("../src/config/loadEnv");
 const RewardLog = require("../models/RewardLog");
 
 const MONGO_URI = process.env.MONGO_URI;

@@ -1,7 +1,7 @@
 const mongoose = require("mongoose");
 const fs = require("fs");
 const path = require("path");
-require("dotenv").config();
+require("../src/config/loadEnv");
 
 const RewardLog = require("../models/RewardLog");
 

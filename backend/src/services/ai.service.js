@@ -1,4 +1,4 @@
-require("dotenv").config({ override: true });
+require("../config/loadEnv");
 const Groq = require("groq-sdk");
 const { traceLLMExecution } = require("./amplitudeAi.service");
 

@@ -1,10 +1,7 @@
 const mongoose = require("mongoose");
 const Content = require("../../models/Content");
-const dotenv = require("dotenv");
-const path = require("path");
-
 // Load ENV
-dotenv.config({ path: path.join(__dirname, "../../.env") });
+require("../config/loadEnv");
 
 /**
  * Health Check Helper (Matches mockContent.service.js)

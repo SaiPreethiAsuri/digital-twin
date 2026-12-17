@@ -1,4 +1,4 @@
-require("dotenv").config({ override: true });
+require("./config/loadEnv");
 const { searchYouTubeOptimized } = require("./services/youtube.service");
 const fs = require("fs");
 

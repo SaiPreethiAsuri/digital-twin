@@ -20,43 +20,43 @@ Digital Twin is a full-stack, AI-powered adaptive learning platform. It builds a
 
 ## Environment Setup
 
-> **Security Note:** Never commit `.env` or `.env.local` files containing real API keys. Always copy from the `.env.example` templates and keep secret files untracked in Git.
+> **Security Note:** Never commit `.env.local` files containing real API keys. The committed `.env` files (`backend/.env` and `frontend/.env`) are safe templates with empty secret values; put your real keys in `.env.local` (which is gitignored).
 
-### 1. Backend (`backend/.env`)
+### 1. Backend (`backend/.env.local`)
 
-The backend uses `dotenv`, which loads `backend/.env` by default (it does **not** load `.env.local`).
+The backend loads `backend/.env` first (via `backend/src/config/loadEnv.js`) and automatically overrides values with `backend/.env.local`.
 
 ```bash
-cp backend/.env.example backend/.env
+cp backend/.env backend/.env.local
 ```
 
 On Windows PowerShell:
 
 ```powershell
-Copy-Item backend\.env.example backend\.env
+Copy-Item backend\.env backend\.env.local
 ```
 
-Fill in your values in `backend/.env`.
+Fill in your API keys and values in `backend/.env.local`.
 
-### 2. Frontend (`frontend/.env` or `frontend/.env.local`)
+### 2. Frontend (`frontend/.env.local`)
 
 Vite automatically loads `.env` and `.env.local` (with `.env.local` taking precedence and ignored by Git).
 
 ```bash
-cp frontend/.env.example frontend/.env.local
+cp frontend/.env frontend/.env.local
 ```
 
 On Windows PowerShell:
 
 ```powershell
-Copy-Item frontend\.env.example frontend\.env.local
+Copy-Item frontend\.env frontend\.env.local
 ```
 
 ---
 
 ## Environment Variables
 
-### Backend (`backend/.env`)
+### Backend (`backend/.env` → override in `backend/.env.local`)
 
 | Variable | Required | Default | Description | Where to Get / Notes |
 | --- | --- | --- | --- | --- |
@@ -82,7 +82,7 @@ Copy-Item frontend\.env.example frontend\.env.local
 | `USE_AGENTIC_CURATOR` | No | `true` | Set to `false` to disable agentic content curation | Enabled unless explicitly `"false"` |
 | `AMPLITUDE_AI_API_KEY` | No | — | Amplitude API key for server-side LLM/agent tracing | [Amplitude](https://amplitude.com/); safely skipped if omitted |
 
-### Frontend (`frontend/.env` or `frontend/.env.local`)
+### Frontend (`frontend/.env` → override in `frontend/.env.local`)
 
 | Variable | Required | Default | Description | Where to Get / Notes |
 | --- | --- | --- | --- | --- |

@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-require('dotenv').config();
+require('../src/config/loadEnv');
 const User = require('../models/User');
 const UserContentInteraction = require('../models/UserContentInteraction');
 const RewardLog = require('../models/RewardLog');

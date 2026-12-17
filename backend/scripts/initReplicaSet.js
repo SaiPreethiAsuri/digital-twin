@@ -1,5 +1,5 @@
 const mongoose = require("mongoose");
-require("dotenv").config();
+require("../src/config/loadEnv");
 
 const RS_NAME = process.env.MONGO_REPLICA_SET || "rs0";
 const RS_HOST = process.env.MONGO_RS_HOST || "localhost:27017";

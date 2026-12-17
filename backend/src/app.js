@@ -1,4 +1,4 @@
-require("dotenv").config({ override: true });
+require("./config/loadEnv");
 const express = require("express");
 const connectDB = require("./config/db");
 const User = require("../models/User");
