@@ -1,0 +1,94 @@
+{
+  "description": "Deterministic negative schema payloads to verify validateRoadmap() catches malformed structures.",
+  "cases": [
+    {
+      "id": "val_neg_non_object",
+      "payload": null,
+      "expectedValid": false,
+      "expectedErrorSubstring": "not an object"
+    },
+    {
+      "id": "val_neg_empty_steps",
+      "payload": { "title": "Valid Title", "steps": [] },
+      "expectedValid": false,
+      "expectedErrorSubstring": "non-empty array"
+    },
+    {
+      "id": "val_neg_bad_step_order",
+      "payload": {
+        "title": "SQL Basics",
+        "steps": [
+          {
+            "stepOrder": 2,
+            "title": "Step 1",
+            "topics": [{ "topicId": "sql_select", "title": "SELECT" }]
+          }
+        ]
+      },
+      "expectedValid": false,
+      "expectedErrorSubstring": "Invalid stepOrder"
+    },
+    {
+      "id": "val_neg_duplicate_topic_id",
+      "payload": {
+        "title": "SQL Basics",
+        "steps": [
+          {
+            "stepOrder": 1,
+            "title": "Step 1",
+            "topics": [{ "topicId": "sql_select", "title": "SELECT" }]
+          },
+          {
+            "stepOrder": 2,
+            "title": "Step 2",
+            "topics": [{ "topicId": "sql_select", "title": "SELECT Advanced" }]
+          }
+        ]
+      },
+      "expectedValid": false,
+      "expectedErrorSubstring": "Duplicate topicId"
+    },
+    {
+      "id": "val_neg_missing_topic_title",
+      "payload": {
+        "title": "SQL Basics",
+        "steps": [
+          {
+            "stepOrder": 1,
+            "title": "Step 1",
+            "topics": [{ "topicId": "sql_select", "title": "" }]
+          }
+        ]
+      },
+      "expectedValid": false,
+      "expectedErrorSubstring": "Invalid title"
+    },
+    {
+      "id": "val_neg_too_many_topics",
+      "payload": {
+        "title": "Overloaded Step",
+        "steps": [
+          {
+            "stepOrder": 1,
+            "title": "Step 1",
+            "topics": [
+              { "topicId": "t1", "title": "T1" },
+              { "topicId": "t2", "title": "T2" },
+              { "topicId": "t3", "title": "T3" },
+              { "topicId": "t4", "title": "T4" },
+              { "topicId": "t5", "title": "T5" },
+              { "topicId": "t6", "title": "T6" },
+              { "topicId": "t7", "title": "T7" },
+              { "topicId": "t8", "title": "T8" },
+              { "topicId": "t9", "title": "T9" },
+              { "topicId": "t10", "title": "T10" },
+              { "topicId": "t11", "title": "T11" }
+            ]
+          }
+        ]
+      },
+      "expectedValid": false,
+      "expectedErrorSubstring": "1-10 topics"
+    }
+  ]
+}

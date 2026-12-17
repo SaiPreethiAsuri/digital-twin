@@ -8,7 +8,7 @@ const { deriveStepStatusFromTopics } = require("../utils/stepStatus.util")
 const { deriveRoadmapStatus } = require("../utils/roadmapStatus.util");
 const { triggerSearchForTopic } = require("../services/contentSearch.service")
 const { validateRoadmap } = require("../utils/roadmapValidator");
-const { generateRoadmapSteps } = require("../services/ai.service");
+const { generateAgenticRoadmapWithMeta, generateRoadmapStepsWithMeta } = require("../services/ai.service");
 const { generateRecommendations } = require("../services/learningEngine.service");
 const { getGlobalStats } = require("../services/stats.service");
 const Content = require("../../models/Content");
@@ -38,9 +38,46 @@ const normalizeContentType = (value) => {
 };
 
 
+const NO_STEPS_ERROR_MESSAGE =
+  "No steps were generated for a roadmap. Please refine your goal or try a valid educational topic.";
+
+const buildPreviewHttpResponse = (aiResponse, meta = {}) => {
+  if (
+    meta?.safetyRefusal ||
+    !aiResponse ||
+    !Array.isArray(aiResponse.steps) ||
+    aiResponse.steps.length === 0
+  ) {
+    return {
+      status: 422,
+      body: {
+        error: NO_STEPS_ERROR_MESSAGE,
+        code: "NO_STEPS_GENERATED",
+      },
+    };
+  }
+
+  const validation = validateRoadmap(aiResponse);
+
+  if (!validation.isValid) {
+    return {
+      status: 422,
+      body: {
+        error: "Invalid AI response",
+        details: validation.errors,
+      },
+    };
+  }
+
+  return {
+    status: 200,
+    body: aiResponse,
+  };
+};
+
 const previewRoadmap = async (req, res) => {
   try {
-    const { title, difficulty = "beginner" } = req.body;
+    const { title, difficulty = "beginner", userId, includeVideos = false } = req.body;
 
     if (!title || typeof title !== "string") {
       return res.status(400).json({
@@ -48,21 +85,22 @@ const previewRoadmap = async (req, res) => {
       });
     }
 
-    const aiResponse = await generateRoadmapSteps(title, difficulty);
+    const genFn =
+      process.env.USE_AGENTIC_ROADMAP === "false"
+        ? generateRoadmapStepsWithMeta
+        : generateAgenticRoadmapWithMeta;
+
+    const { roadmap: aiResponse, meta } = await genFn(title, difficulty, {
+      includeVideos,
+      traceContext: {
+        userId: userId || "anonymous",
+        sessionId: `rm_preview_${userId || "anon"}_${Date.now()}`,
+      },
+    });
     console.log("DEBUG AI Response:", JSON.stringify(aiResponse, null, 2));
 
-
-    const validation = validateRoadmap(aiResponse);
-
-    if (!validation.isValid) {
-      return res.status(422).json({
-        error: "Invalid AI response",
-        details: validation.errors,
-      });
-    }
-
-    // 3️⃣ Return preview (NO DB WRITE)
-    return res.status(200).json(aiResponse);
+    const outcome = buildPreviewHttpResponse(aiResponse, meta);
+    return res.status(outcome.status).json(outcome.body);
   } catch (err) {
     console.error("AI roadmap preview failed:", err);
     return res.status(500).json({
@@ -663,6 +701,8 @@ const unenrollRoadmap = async (req, res) => {
 
 module.exports = {
   previewRoadmap,
+  buildPreviewHttpResponse,
+  NO_STEPS_ERROR_MESSAGE,
   enrollRoadmap,
   fetchLearningData,
   getUserRoadmaps,

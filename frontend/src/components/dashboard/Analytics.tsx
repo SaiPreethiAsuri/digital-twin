@@ -235,7 +235,7 @@ export const Analytics: React.FC = () => {
           
           {(() => {
              const maxDuration = Math.max(...activity.map((d: any) => d.duration), 0);
-             const chartMax = Math.max(maxDuration, 120); // Scale to at least 2 hours
+             const chartMax = Math.max(maxDuration, 10); // Baseline range of 10m
              
              return (
                <div className="bar-chart-workspace mt-4">
@@ -374,7 +374,7 @@ export const Analytics: React.FC = () => {
           const PAD = { top: 20, right: 24, bottom: 40, left: 44 };
           const innerW = W - PAD.left - PAD.right;
           const innerH = H - PAD.top - PAD.bottom;
-          const maxMins = Math.max(...activity.map((d: any) => d.duration), 1);
+          const maxMins = Math.max(...activity.map((d: any) => d.duration), 10); // Baseline range of 10m
           const n = activity.length;
           const xOf = (i: number) => PAD.left + (n > 1 ? (i / (n - 1)) * innerW : innerW / 2);
           const yOf = (v: number) => PAD.top + innerH - (v / maxMins) * innerH;

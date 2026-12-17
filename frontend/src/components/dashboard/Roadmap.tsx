@@ -268,6 +268,7 @@ export const Roadmap: React.FC = () => {
             topicId={currentTopic?.topicId}
             topicTitle={currentTopic?.topicTitle || ""}
             contentType={selectedContent?.contentType || "video"}
+            contentId={selectedContent?.contentId || null}
             onComplete={() => { fetchRoadmap(); advanceToNextTopic(); }}
             onClose={() => {}}
             isInline={true}

@@ -109,6 +109,11 @@ const generatePersonalizedRoadmap = async ({
         }),
         temperature: 0.3,
         asJson: true,
+        traceContext: {
+          agentType: "roadmap",
+          userId,
+          feature: "ai_personalized_roadmap",
+        },
       });
 
       roadmapPayload = normalizeRoadmap(aiOutput, fallback);

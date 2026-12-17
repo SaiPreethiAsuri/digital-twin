@@ -13,6 +13,7 @@ interface StudyBuddyProps {
   topicId: string;
   topicTitle: string;
   contentType: string;
+  contentId?: string | null;
   onComplete: (success: boolean) => void;
   onClose: () => void;
   isInline?: boolean;
@@ -24,6 +25,7 @@ const StudyBuddy: React.FC<StudyBuddyProps> = ({
   topicId,
   topicTitle,
   contentType,
+  contentId = null,
   onComplete,
   onClose,
   isInline = false
@@ -32,6 +34,8 @@ const StudyBuddy: React.FC<StudyBuddyProps> = ({
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState('');
   const [question, setQuestion] = useState('');
+  const [scenarioContext, setScenarioContext] = useState('');
+  const [activeVideoId, setActiveVideoId] = useState<string | null>(null);
   const [evaluation, setEvaluation] = useState<any>(null);
   const { showToast } = useToast();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -40,6 +44,8 @@ const StudyBuddy: React.FC<StudyBuddyProps> = ({
     if (topicTitle) {
       setStep('GREETING');
       setQuestion('');
+      setScenarioContext('');
+      setActiveVideoId(null);
       setEvaluation(null);
       setMessages([
         { role: 'buddy', content: `Welcome to ${topicTitle}! I'm your TwinMind Buddy. Once you're finished with the material, let's do a quick challenge!` }
@@ -59,11 +65,13 @@ const StudyBuddy: React.FC<StudyBuddyProps> = ({
       const response = await fetch('http://localhost:5000/api/study-buddy/start', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId, roadmapId, topicId, contentType }),
+        body: JSON.stringify({ userId, roadmapId, topicId, contentType, contentId }),
       });
       const data = await response.json();
       if (response.ok) {
         setQuestion(data.question);
+        setScenarioContext(typeof data.context === 'string' ? data.context : JSON.stringify(data.context || ''));
+        setActiveVideoId(data.videoId || null);
         setMessages([
             { role: 'buddy', content: data.context || "Ready to test your knowledge?" },
             { role: 'buddy', content: data.question }
@@ -110,7 +118,16 @@ const StudyBuddy: React.FC<StudyBuddyProps> = ({
       const response = await fetch('http://localhost:5000/api/study-buddy/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId, roadmapId, topicId, question, userMessage: userMsg }),
+        body: JSON.stringify({
+          userId,
+          roadmapId,
+          topicId,
+          question,
+          context: scenarioContext,
+          contentId,
+          videoId: activeVideoId,
+          userMessage: userMsg,
+        }),
       });
       const data = await response.json();
       if (response.ok) {
@@ -146,6 +163,9 @@ const StudyBuddy: React.FC<StudyBuddyProps> = ({
           roadmapId,
           topicId,
           question,
+          context: scenarioContext,
+          contentId,
+          videoId: activeVideoId,
           userResponse: responseText 
         }),
       });

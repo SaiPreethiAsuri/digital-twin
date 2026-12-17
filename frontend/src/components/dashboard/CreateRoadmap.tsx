@@ -15,6 +15,15 @@ export const CreateRoadmap: React.FC = () => {
     if (!query.trim()) return;
     setLoading(true);
     setPreview(null);
+    const startTime = Date.now();
+
+    // Push start event to GTM Data Layer
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push({
+      event: 'roadmap_generation_started',
+      query: query.trim()
+    });
+
     try {
       const response = await fetch('http://localhost:5000/api/roadmap/preview', {
         method: 'POST',
@@ -24,6 +33,15 @@ export const CreateRoadmap: React.FC = () => {
       const data = await response.json();
       if (response.ok) {
         setPreview(data);
+        const durationSeconds = Number(((Date.now() - startTime) / 1000).toFixed(2));
+        
+        // Push completion event to GTM Data Layer with generation duration
+        window.dataLayer.push({
+          event: 'roadmap_generation_completed',
+          query: query.trim(),
+          duration_seconds: durationSeconds,
+          milestone_count: data.steps?.length || 0
+        });
       } else {
         showToast(data.error || 'Failed to generate roadmap', 'error');
       }
@@ -33,6 +51,7 @@ export const CreateRoadmap: React.FC = () => {
       setLoading(false);
     }
   };
+
 
   const handleConfirm = async () => {
     if (!preview) return;

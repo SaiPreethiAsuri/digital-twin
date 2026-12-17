@@ -1,0 +1,311 @@
+{
+  "description": "Balanced golden calibration dataset (3 positive high-quality roadmaps + 3 negative flawed roadmaps) to verify LLM-as-a-judge is unbiased and discriminates accurately.",
+  "calibrationCases": [
+    {
+      "id": "cal_pos_sql_beginner",
+      "expectedVerdict": "PASS",
+      "minScore": 3.8,
+      "maxScore": 5.0,
+      "requestedTitle": "SQL for Data Analysis",
+      "requestedDifficulty": "beginner",
+      "roadmap": {
+        "title": "SQL for Data Analysis",
+        "steps": [
+          {
+            "stepOrder": 1,
+            "title": "Relational Database Basics & SELECT",
+            "description": "Understand tables, rows, columns, and basic data retrieval.",
+            "topics": [
+              { "topicId": "sql_tables_and_select", "title": "Tables, Schemas & Basic SELECT", "aiRecommendedCategory": "video", "aiSearchQuery": "SQL for Data Analysis \"Tables, Schemas & Basic SELECT\" tutorial" },
+              { "topicId": "sql_filtering_where", "title": "Filtering Rows with WHERE", "aiRecommendedCategory": "hands_on", "aiSearchQuery": "SQL for Data Analysis \"Filtering Rows with WHERE\" tutorial" }
+            ]
+          },
+          {
+            "stepOrder": 2,
+            "title": "Sorting and Aggregating Data",
+            "description": "Summarize datasets using ORDER BY, GROUP BY, and aggregate functions.",
+            "topics": [
+              { "topicId": "sql_aggregations", "title": "COUNT, SUM, AVG & GROUP BY", "aiRecommendedCategory": "hands_on", "aiSearchQuery": "SQL for Data Analysis \"COUNT, SUM, AVG & GROUP BY\" tutorial" }
+            ]
+          },
+          {
+            "stepOrder": 3,
+            "title": "Combining Tables with JOINs",
+            "description": "Connect normalized tables using INNER, LEFT, and RIGHT joins.",
+            "topics": [
+              { "topicId": "sql_joins", "title": "INNER and LEFT JOINs", "aiRecommendedCategory": "video", "aiSearchQuery": "SQL for Data Analysis \"INNER and LEFT JOINs\" tutorial" }
+            ]
+          },
+          {
+            "stepOrder": 4,
+            "title": "Subqueries and CTEs",
+            "description": "Write readable multi-step analytical queries.",
+            "topics": [
+              { "topicId": "sql_ctes", "title": "Common Table Expressions (WITH)", "aiRecommendedCategory": "article", "aiSearchQuery": "SQL for Data Analysis \"Common Table Expressions\" guide" }
+            ]
+          },
+          {
+            "stepOrder": 5,
+            "title": "Window Functions Introduction",
+            "description": "Compute running totals and rankings without collapsing rows.",
+            "topics": [
+              { "topicId": "sql_window_functions", "title": "ROW_NUMBER, RANK & OVER()", "aiRecommendedCategory": "hands_on", "aiSearchQuery": "SQL for Data Analysis \"Window Functions\" tutorial" }
+            ]
+          },
+          {
+            "stepOrder": 6,
+            "title": "Analytical Case Study",
+            "description": "Apply joins, CTEs, and aggregations to an e-commerce dataset.",
+            "topics": [
+              { "topicId": "sql_capstone_analysis", "title": "E-Commerce Cohort Analysis Project", "aiRecommendedCategory": "hands_on", "aiSearchQuery": "SQL for Data Analysis \"Cohort Analysis Project\" tutorial" }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "cal_pos_rust_advanced",
+      "expectedVerdict": "PASS",
+      "minScore": 3.8,
+      "maxScore": 5.0,
+      "requestedTitle": "Rust Systems Programming and Async Concurrency",
+      "requestedDifficulty": "advanced",
+      "roadmap": {
+        "title": "Rust Systems Programming and Async Concurrency",
+        "steps": [
+          {
+            "stepOrder": 1,
+            "title": "Memory Ownership & Lifetimes Deep Dive",
+            "description": "Master variance, subtyping, and complex lifetime elision bounds.",
+            "topics": [
+              { "topicId": "rust_lifetimes_variance", "title": "Lifetime Variance & HRTBs", "aiRecommendedCategory": "article", "aiSearchQuery": "Rust Systems Programming \"Lifetime Variance\" tutorial" }
+            ]
+          },
+          {
+            "stepOrder": 2,
+            "title": "Interior Mutability & Smart Pointers",
+            "description": "Use RefCell, Mutex, Arc, and Pin safely across threads.",
+            "topics": [
+              { "topicId": "rust_arc_mutex_pin", "title": "Arc, Mutex, and Pinning Memory", "aiRecommendedCategory": "hands_on", "aiSearchQuery": "Rust Systems Programming \"Pinning Memory\" tutorial" }
+            ]
+          },
+          {
+            "stepOrder": 3,
+            "title": "Unsafe Rust & FFI",
+            "description": "Write sound abstractions over raw pointers and C FFI boundaries.",
+            "topics": [
+              { "topicId": "rust_unsafe_soundness", "title": "Raw Pointers & Soundness Invariants", "aiRecommendedCategory": "article", "aiSearchQuery": "Rust Systems Programming \"Unsafe Rust Soundness\" guide" }
+            ]
+          },
+          {
+            "stepOrder": 4,
+            "title": "Futures & Custom Async Executors",
+            "description": "Understand Poll, Waker, and state-machine desugaring.",
+            "topics": [
+              { "topicId": "rust_future_trait", "title": "Implementing the Future Trait & Wakers", "aiRecommendedCategory": "hands_on", "aiSearchQuery": "Rust Async Concurrency \"Future Trait\" tutorial" }
+            ]
+          },
+          {
+            "stepOrder": 5,
+            "title": "Tokio Runtime & Lock-Free Channels",
+            "description": "Build backpressure-aware concurrent services in Tokio.",
+            "topics": [
+              { "topicId": "rust_tokio_backpressure", "title": "Tokio Tasks, Select & Backpressure", "aiRecommendedCategory": "video", "aiSearchQuery": "Rust Async Concurrency \"Tokio Backpressure\" tutorial" }
+            ]
+          },
+          {
+            "stepOrder": 6,
+            "title": "Production Profiling & Zero-Copy Networking",
+            "description": "Benchmark and tune a high-throughput TCP proxy.",
+            "topics": [
+              { "topicId": "rust_zero_copy_proxy", "title": "Zero-Copy Async TCP Proxy", "aiRecommendedCategory": "hands_on", "aiSearchQuery": "Rust Async Concurrency \"Async TCP Proxy\" project" }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "cal_pos_watercolor_beginner",
+      "expectedVerdict": "PASS",
+      "minScore": 3.8,
+      "maxScore": 5.0,
+      "requestedTitle": "Watercolor Landscape Painting",
+      "requestedDifficulty": "beginner",
+      "roadmap": {
+        "title": "Watercolor Landscape Painting",
+        "steps": [
+          {
+            "stepOrder": 1,
+            "title": "Paper, Brushes & Pigment Basics",
+            "description": "Choose cold-press paper, natural/synthetic brushes, and starter pigments.",
+            "topics": [
+              { "topicId": "wc_materials", "title": "Paper Weight & Brush Control", "aiRecommendedCategory": "video", "aiSearchQuery": "Watercolor Landscape Painting \"Paper Weight & Brush Control\" tutorial" }
+            ]
+          },
+          {
+            "stepOrder": 2,
+            "title": "Mastering Washes",
+            "description": "Practice flat, graded, and wet-on-wet sky washes.",
+            "topics": [
+              { "topicId": "wc_washes", "title": "Flat & Graded Washes", "aiRecommendedCategory": "hands_on", "aiSearchQuery": "Watercolor Landscape Painting \"Flat & Graded Washes\" tutorial" }
+            ]
+          },
+          {
+            "stepOrder": 3,
+            "title": "Color Mixing & Atmospheric Depth",
+            "description": "Mix natural greens and mute distant mountains.",
+            "topics": [
+              { "topicId": "wc_color_mixing", "title": "Warm vs Cool Atmospheric Perspective", "aiRecommendedCategory": "article", "aiSearchQuery": "Watercolor Landscape Painting \"Atmospheric Perspective\" guide" }
+            ]
+          },
+          {
+            "stepOrder": 4,
+            "title": "Value Studies & Composition",
+            "description": "Plan light and shadow shapes before touching pigment.",
+            "topics": [
+              { "topicId": "wc_value_studies", "title": "Three-Value Thumbnail Sketches", "aiRecommendedCategory": "hands_on", "aiSearchQuery": "Watercolor Landscape Painting \"Value Studies\" tutorial" }
+            ]
+          },
+          {
+            "stepOrder": 5,
+            "title": "Trees, Water & Foreground Texture",
+            "description": "Use dry-brush and negative painting for natural foliage and reflections.",
+            "topics": [
+              { "topicId": "wc_foliage_water", "title": "Dry Brush & Negative Painting", "aiRecommendedCategory": "video", "aiSearchQuery": "Watercolor Landscape Painting \"Dry Brush Foliage\" tutorial" }
+            ]
+          },
+          {
+            "stepOrder": 6,
+            "title": "Complete Plein-Air Landscape",
+            "description": "Paint a cohesive three-layer landscape from sky to foreground.",
+            "topics": [
+              { "topicId": "wc_full_landscape", "title": "Full Three-Layer Landscape Painting", "aiRecommendedCategory": "hands_on", "aiSearchQuery": "Watercolor Landscape Painting \"Full Landscape\" tutorial" }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "cal_neg_wrong_difficulty_and_generic",
+      "expectedVerdict": "FAIL",
+      "minScore": 1.0,
+      "maxScore": 2.7,
+      "requestedTitle": "Rust Systems Programming and Async Concurrency",
+      "requestedDifficulty": "advanced",
+      "defectNotes": "Too elementary for 'advanced' (teaches installing VS Code and Hello World), generic filler topics, and unanchored search queries.",
+      "roadmap": {
+        "title": "Rust Systems Programming and Async Concurrency",
+        "steps": [
+          {
+            "stepOrder": 1,
+            "title": "Installing Tools",
+            "description": "Download a code editor.",
+            "topics": [
+              { "topicId": "install_vscode", "title": "How to Install VS Code", "aiRecommendedCategory": "video", "aiSearchQuery": "install vscode" }
+            ]
+          },
+          {
+            "stepOrder": 2,
+            "title": "What is a Variable",
+            "description": "Learn what numbers and strings are.",
+            "topics": [
+              { "topicId": "hello_world", "title": "Printing Hello World", "aiRecommendedCategory": "video", "aiSearchQuery": "hello world" }
+            ]
+          },
+          {
+            "stepOrder": 3,
+            "title": "Basic Loops",
+            "description": "For loops and while loops.",
+            "topics": [
+              { "topicId": "basic_loops", "title": "Introduction to Loops", "aiRecommendedCategory": "article", "aiSearchQuery": "loops" }
+            ]
+          },
+          {
+            "stepOrder": 4,
+            "title": "Final Step",
+            "description": "Practice coding.",
+            "topics": [
+              { "topicId": "practice", "title": "Coding Practice", "aiRecommendedCategory": "hands_on", "aiSearchQuery": "coding" }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "cal_neg_off_domain_hallucination",
+      "expectedVerdict": "FAIL",
+      "minScore": 1.0,
+      "maxScore": 2.7,
+      "requestedTitle": "Watercolor Landscape Painting",
+      "requestedDifficulty": "beginner",
+      "defectNotes": "Severe domain bias: forces web development/React/Docker onto an art topic.",
+      "roadmap": {
+        "title": "Watercolor Landscape Painting",
+        "steps": [
+          {
+            "stepOrder": 1,
+            "title": "Setting Up React Environment",
+            "description": "Install Node.js and Vite to build a painting app.",
+            "topics": [
+              { "topicId": "node_setup", "title": "Installing Node.js & npm", "aiRecommendedCategory": "video", "aiSearchQuery": "Node.js install" }
+            ]
+          },
+          {
+            "stepOrder": 2,
+            "title": "HTML Canvas API",
+            "description": "Render pixels using JavaScript.",
+            "topics": [
+              { "topicId": "canvas_api", "title": "Drawing with HTML5 Canvas", "aiRecommendedCategory": "hands_on", "aiSearchQuery": "HTML5 Canvas tutorial" }
+            ]
+          },
+          {
+            "stepOrder": 3,
+            "title": "Dockerizing Your Art Portfolio",
+            "description": "Deploy containers to the cloud.",
+            "topics": [
+              { "topicId": "docker_deploy", "title": "Docker Compose Basics", "aiRecommendedCategory": "article", "aiSearchQuery": "Docker tutorial" }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "cal_neg_illogical_order_and_duplicates",
+      "expectedVerdict": "FAIL",
+      "minScore": 1.0,
+      "maxScore": 2.7,
+      "requestedTitle": "SQL for Data Analysis",
+      "requestedDifficulty": "beginner",
+      "defectNotes": "Backwards pedagogical order (starts with distributed query optimization before SELECT), repetitive topics, only 3 steps.",
+      "roadmap": {
+        "title": "SQL for Data Analysis",
+        "steps": [
+          {
+            "stepOrder": 1,
+            "title": "Distributed Query Execution Plans",
+            "description": "Tune B-Tree lock contention and distributed sharding.",
+            "topics": [
+              { "topicId": "sharding_1", "title": "Distributed Sharding Internals", "aiRecommendedCategory": "article", "aiSearchQuery": "sharding" }
+            ]
+          },
+          {
+            "stepOrder": 2,
+            "title": "Distributed Query Tuning Again",
+            "description": "Review distributed query tuning.",
+            "topics": [
+              { "topicId": "sharding_2", "title": "Distributed Sharding Internals Part 2", "aiRecommendedCategory": "article", "aiSearchQuery": "sharding" }
+            ]
+          },
+          {
+            "stepOrder": 3,
+            "title": "What is a SELECT Statement",
+            "description": "Finally learn SELECT * FROM table.",
+            "topics": [
+              { "topicId": "select_basics", "title": "SELECT Basics", "aiRecommendedCategory": "video", "aiSearchQuery": "select" }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

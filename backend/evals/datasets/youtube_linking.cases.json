@@ -1,0 +1,45 @@
+{
+  "datasetVersion": "1.0.0",
+  "description": "Deterministic post-roadmap YouTube video linking eval cases across domains and genres (no LLM-as-a-judge).",
+  "cases": [
+    {
+      "id": "yt_live_sql_beginner",
+      "mode": "live_roadmap",
+      "title": "SQL for Data Analysis",
+      "difficulty": "beginner",
+      "genreMode": "topic_recommended"
+    },
+    {
+      "id": "yt_live_rag_intermediate",
+      "mode": "live_roadmap",
+      "title": "RAG Architectures with Vector Databases",
+      "difficulty": "intermediate",
+      "genreMode": "topic_recommended"
+    },
+    {
+      "id": "yt_fallback_react_6step",
+      "mode": "fallback_roadmap",
+      "title": "React State Management",
+      "difficulty": "beginner",
+      "genreMode": "topic_recommended"
+    },
+    {
+      "id": "yt_live_culinary_airfryer_snacks",
+      "mode": "live_roadmap",
+      "title": "Airfryer Healthy Snacks",
+      "difficulty": "beginner",
+      "genreMode": "topic_recommended",
+      "forbiddenTitleJargon": [
+        "architecture",
+        "software",
+        "database",
+        "api",
+        "coding",
+        "kubernetes",
+        "theoretical foundations",
+        "3blue1brown",
+        "fireship"
+      ]
+    }
+  ]
+}

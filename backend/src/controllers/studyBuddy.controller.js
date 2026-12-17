@@ -3,52 +3,67 @@ const RoadmapStep = require("../../models/RoadmapStep");
 const Topic = require("../../models/Topic");
 const UserTopicProgress = require("../../models/UserTopicProgress");
 const { processTopicResult } = require("../services/learningEngine.service");
-const { generateScenarioQuestion, evaluateResponse, chatWithBuddy } = require("../services/aiStudyBuddy.service");
-const { getUserStats } = require("../utils/userStats.util");
-const Content = require("../../models/Content");
+const {
+  generateScenarioQuestionWithMeta,
+  evaluateResponseWithMeta,
+  chatWithBuddyWithMeta,
+} = require("../services/aiStudyBuddy.service");
+const { resolveStepAndVideoContext } = require("../services/agentTools.service");
 
 const startSession = async (req, res) => {
   try {
-    const { userId, roadmapId, topicId, contentType } = req.body;
+    const { userId, roadmapId, topicId, contentType, contentId, videoId } = req.body;
     if (!userId || !roadmapId || !topicId) {
       return res.status(400).json({ error: "Missing required fields" });
     }
 
-    const [roadmap, topic, progress] = await Promise.all([
-      Roadmap.findOne({ roadmapId }),
-      Topic.findOne({ topicId }),
-      UserTopicProgress.findOne({ userId, roadmapId, topicId })
+    const [roadmap, topic] = await Promise.all([
+      Roadmap.findOne({ roadmapId }).lean(),
+      Topic.findOne({ topicId }).lean(),
     ]);
 
     if (!roadmap || !topic) {
-        return res.status(404).json({ error: "Roadmap or topic not found" });
+      return res.status(404).json({ error: "Roadmap or topic not found" });
     }
 
-    let videoId = null;
-    if (progress?.effectiveContentId) {
-        const activeContent = await Content.findOne({ contentId: progress.effectiveContentId });
-        if (activeContent) {
-            videoId = activeContent.videoId || activeContent.id;
-        }
-    }
+    const ctx = await resolveStepAndVideoContext({
+      userId,
+      roadmapId,
+      topicId,
+      contentId,
+      videoId,
+    });
 
-    const userStats = await getUserStats(userId, roadmapId);
-    const masteryLevel = userStats.masteryScore || 0.5;
-    const confusionLevel = userStats.confusionLevel || 0.5;
+    const scenario = await generateScenarioQuestionWithMeta({
+      userId,
+      roadmapId,
+      topicId,
+      contentId,
+      topicTitle: ctx.topicTitle || topic.topicTitle,
+      roadmapTitle: ctx.roadmapTitle || roadmap.title,
+      contentType: contentType || "video",
+      videoId: ctx.videoId,
+      stepOrder: ctx.stepOrder,
+      totalSteps: ctx.totalSteps,
+      stepLevel: ctx.stepLevel,
+      masteryLevel: ctx.masteryLevel,
+      confusionLevel: ctx.confusionLevel,
+      traceContext: {
+        userId,
+        sessionId: `sb_${userId}_${roadmapId}_${topicId}`,
+      },
+    });
 
-    const scenario = await generateScenarioQuestion(
-        topic.topicTitle, 
-        roadmap.title, 
-        contentType || "video", 
-        videoId, 
-        masteryLevel, 
-        confusionLevel
-    );
-    
     return res.status(200).json({
       question: scenario.question,
       context: scenario.context,
-      topicTitle: topic.topicTitle
+      topicTitle: topic.topicTitle,
+      stepOrder: scenario.stepOrder,
+      stepLevel: scenario.stepLevel,
+      videoId: scenario.videoId,
+      transcriptUsed: scenario.transcriptUsed,
+      groundedConcepts: scenario.groundedConcepts,
+      agentTrace: scenario.meta?.toolTrace || [],
     });
   } catch (error) {
     console.error("Start study session failed:", error);
@@ -58,33 +73,62 @@ const startSession = async (req, res) => {
 
 const sendResponse = async (req, res) => {
   try {
-    const { userId, roadmapId, topicId, question, userResponse } = req.body;
-    
+    const { userId, roadmapId, topicId, question, context, userResponse, contentId, videoId } = req.body;
+
     if (!topicId || !question || !userResponse) {
       return res.status(400).json({ error: "Missing required fields" });
     }
 
     const [topic, progress, roadmap] = await Promise.all([
-      Topic.findOne({ topicId }),
-      UserTopicProgress.findOne({ userId, roadmapId, topicId }),
-      Roadmap.findOne({ roadmapId })
+      Topic.findOne({ topicId }).lean(),
+      UserTopicProgress.findOne({ userId, roadmapId, topicId }).lean(),
+      Roadmap.findOne({ roadmapId }).lean(),
     ]);
 
     let activeStepId = progress?.stepId;
 
     if (!activeStepId && roadmap) {
-        const step = await RoadmapStep.findOne({ stepId: { $in: roadmap.stepIds }, topicIds: topicId });
-        if (step) activeStepId = step.stepId;
+      const step = await RoadmapStep.findOne({
+        stepId: { $in: roadmap.stepIds },
+        topicIds: topicId,
+      }).lean();
+      if (step) activeStepId = step.stepId;
     }
 
     if (!activeStepId) {
       return res.status(404).json({ error: "Could not locate topic within roadmap" });
     }
 
-    const evaluation = await evaluateResponse(topic?.topicTitle || topicId, question, userResponse);
+    const ctx = await resolveStepAndVideoContext({
+      userId,
+      roadmapId,
+      topicId,
+      contentId,
+      videoId,
+    });
 
-    // Trigger Weighted Reward Engine via processTopicResult
-    // We create a temporary interaction context
+    const evaluation = await evaluateResponseWithMeta({
+      userId,
+      roadmapId,
+      topicId,
+      contentId,
+      topicTitle: ctx.topicTitle || topic?.topicTitle || topicId,
+      roadmapTitle: ctx.roadmapTitle || roadmap?.title || "",
+      question,
+      context: context || "",
+      userResponse,
+      videoId: ctx.videoId,
+      stepOrder: ctx.stepOrder,
+      totalSteps: ctx.totalSteps,
+      stepLevel: ctx.stepLevel,
+      masteryLevel: ctx.masteryLevel,
+      confusionLevel: ctx.confusionLevel,
+      traceContext: {
+        userId,
+        sessionId: `sb_${userId}_${roadmapId}_${topicId}`,
+      },
+    });
+
     const UserContentInteraction = require("../../models/UserContentInteraction");
     const interactionId = `buddy_${Date.now()}`;
     const result = evaluation.score >= 0.7 ? "PASSED" : "FAILED";
@@ -95,10 +139,10 @@ const sendResponse = async (req, res) => {
       roadmapId,
       stepId: activeStepId,
       topicId,
-      contentId: "study_buddy_session", 
-      contentType: "hands_on", // Buddies are essentially hands-on/conceptual
+      contentId: contentId || "study_buddy_session",
+      contentType: "hands_on",
       result,
-      durationSeconds: 120 // Approximation
+      durationSeconds: 120,
     });
 
     const engineResult = await processTopicResult({
@@ -107,12 +151,21 @@ const sendResponse = async (req, res) => {
       stepId: activeStepId,
       topicId,
       interactionId,
-      result
+      result,
     });
 
     return res.status(200).json({
-      ...evaluation,
-      engineResults: engineResult
+      score: evaluation.score,
+      feedback: evaluation.feedback,
+      status: evaluation.status,
+      suggestions: evaluation.suggestions,
+      transcriptEvidence: evaluation.transcriptEvidence,
+      stepOrder: evaluation.stepOrder,
+      stepLevel: evaluation.stepLevel,
+      videoId: evaluation.videoId,
+      transcriptUsed: evaluation.transcriptUsed,
+      agentTrace: evaluation.meta?.toolTrace || [],
+      engineResults: engineResult,
     });
   } catch (error) {
     console.error("Send response failed:", error);
@@ -122,16 +175,50 @@ const sendResponse = async (req, res) => {
 
 const chat = async (req, res) => {
   try {
-    const { userId, roadmapId, topicId, question, userMessage } = req.body;
-    
+    const { userId, roadmapId, topicId, question, context, userMessage, contentId, videoId } = req.body;
+
     if (!topicId || !userMessage) {
       return res.status(400).json({ error: "Missing required fields" });
     }
 
-    const topic = await Topic.findOne({ topicId });
-    const response = await chatWithBuddy(topic?.topicTitle || topicId, question, userMessage);
+    const ctx = await resolveStepAndVideoContext({
+      userId,
+      roadmapId,
+      topicId,
+      contentId,
+      videoId,
+    });
 
-    return res.status(200).json({ message: response });
+    const result = await chatWithBuddyWithMeta({
+      userId,
+      roadmapId,
+      topicId,
+      contentId,
+      topicTitle: ctx.topicTitle || topicId,
+      roadmapTitle: ctx.roadmapTitle || "",
+      question,
+      context: context || "",
+      userMessage,
+      videoId: ctx.videoId,
+      stepOrder: ctx.stepOrder,
+      totalSteps: ctx.totalSteps,
+      stepLevel: ctx.stepLevel,
+      masteryLevel: ctx.masteryLevel,
+      confusionLevel: ctx.confusionLevel,
+      traceContext: {
+        userId,
+        sessionId: `sb_${userId}_${roadmapId}_${topicId}`,
+      },
+    });
+
+    return res.status(200).json({
+      message: result.message,
+      stepOrder: result.stepOrder,
+      stepLevel: result.stepLevel,
+      videoId: result.videoId,
+      transcriptUsed: result.transcriptUsed,
+      agentTrace: result.meta?.toolTrace || [],
+    });
   } catch (error) {
     console.error("Buddy chat failed:", error);
     return res.status(500).json({ error: "Internal error" });
@@ -141,5 +228,5 @@ const chat = async (req, res) => {
 module.exports = {
   startSession,
   sendResponse,
-  chat
+  chat,
 };

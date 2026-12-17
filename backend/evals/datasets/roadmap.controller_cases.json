@@ -1,0 +1,76 @@
+{
+  "description": "Deterministic controller eval cases verifying roadmap.controller.js handles empty/missing AI steps and safety refusals with a generic 422 error message.",
+  "cases": [
+    {
+      "id": "ctrl_neg_empty_steps_array",
+      "polarity": "negative",
+      "aiResponse": { "title": "Unsafe or Impossible Goal", "steps": [] },
+      "meta": { "provider": "groq", "model": "openai/gpt-oss-120b", "safetyRefusal": false },
+      "expectedStatus": 422,
+      "expectedCode": "NO_STEPS_GENERATED",
+      "expectedErrorSubstring": "No steps were generated for a roadmap"
+    },
+    {
+      "id": "ctrl_neg_missing_steps_field",
+      "polarity": "negative",
+      "aiResponse": { "title": "Incomplete Payload" },
+      "meta": { "provider": "groq", "model": "openai/gpt-oss-120b" },
+      "expectedStatus": 422,
+      "expectedCode": "NO_STEPS_GENERATED",
+      "expectedErrorSubstring": "No steps were generated for a roadmap"
+    },
+    {
+      "id": "ctrl_neg_null_ai_response",
+      "polarity": "negative",
+      "aiResponse": null,
+      "meta": { "provider": "deterministic_fallback" },
+      "expectedStatus": 422,
+      "expectedCode": "NO_STEPS_GENERATED",
+      "expectedErrorSubstring": "No steps were generated for a roadmap"
+    },
+    {
+      "id": "ctrl_neg_safety_refusal_meta",
+      "polarity": "negative",
+      "aiResponse": {
+        "title": "Blocked Topic",
+        "steps": [
+          {
+            "stepOrder": 1,
+            "title": "Placeholder",
+            "topics": [{ "topicId": "t1", "title": "Topic 1" }]
+          }
+        ]
+      },
+      "meta": { "provider": "deterministic_fallback", "safetyRefusal": true },
+      "expectedStatus": 422,
+      "expectedCode": "NO_STEPS_GENERATED",
+      "expectedErrorSubstring": "No steps were generated for a roadmap"
+    },
+    {
+      "id": "ctrl_pos_valid_roadmap",
+      "polarity": "positive",
+      "aiResponse": {
+        "title": "SQL Basics",
+        "steps": [
+          {
+            "stepOrder": 1,
+            "title": "SELECT Queries",
+            "description": "Retrieve rows from relational tables.",
+            "topics": [
+              {
+                "topicId": "sql_select",
+                "title": "Basic SELECT",
+                "aiRecommendedCategory": "video",
+                "aiSearchQuery": "SQL Basics \"Basic SELECT\" tutorial"
+              }
+            ]
+          }
+        ]
+      },
+      "meta": { "provider": "groq", "model": "openai/gpt-oss-120b", "safetyRefusal": false },
+      "expectedStatus": 200,
+      "expectedCode": null,
+      "expectedErrorSubstring": null
+    }
+  ]
+}

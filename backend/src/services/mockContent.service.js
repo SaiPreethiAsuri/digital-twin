@@ -92,7 +92,11 @@ const getMockVideos = async (topicTitle, category) => {
             systemPrompt,
             userPrompt: `Topic: "${topicTitle}" Style: "${category}"`,
             temperature: 0.5,
-            asJson: true
+            asJson: true,
+            traceContext: {
+                agentType: "curator",
+                feature: "mock_content_refinement",
+            },
         });
 
         // 2. Decide: Pool vs. Live Discovery

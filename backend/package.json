@@ -10,13 +10,19 @@
     "mongo:init-rs": "node scripts/initReplicaSet.js",
     "export:ml": "node scripts/exportRewardLog.js",
     "simulate:ml": "node scripts/simulateRewardLogs.js",
-    "validate:api": "node scripts/runApiValidation.js"
+    "validate:api": "node scripts/runApiValidation.js",
+    "eval:roadmap": "node evals/runRoadmapEval.js",
+    "eval:roadmap:quick": "node evals/runRoadmapEval.js --limit=6",
+    "eval:youtube": "node evals/runYouTubeLinkingEval.js",
+    "eval:study-buddy": "node evals/runStudyBuddyEval.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "description": "",
   "dependencies": {
+    "@amplitude/ai": "^0.16.0",
+    "@amplitude/analytics-node": "^1.5.71",
     "axios": "^0.27.2",
     "bcrypt": "^6.0.0",
     "bcryptjs": "^3.0.3",

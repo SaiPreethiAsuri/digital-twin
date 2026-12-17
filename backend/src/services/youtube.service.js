@@ -1,9 +1,147 @@
+const mongoose = require("mongoose");
 const { google } = require("googleapis");
 const Content = require("../../models/Content");
 const Topic = require("../../models/Topic");
 const { getSearchKeyword } = require("../utils/keywordMapper.util");
 const { getMockVideos } = require("./mockContent.service");
 const { callLLM } = require("./ai.service");
+
+const { runReActAgent } = require("./agentRunner.service");
+const { searchYouTubeCandidates, fetchYouTubeTranscript } = require("./agentTools.service");
+
+const isDbConnected = () => mongoose.connection && mongoose.connection.readyState === 1;
+
+/**
+ * Agentic ReAct YouTube curator: iteratively searches YouTube, optionally inspects
+ * video transcripts, and selects the best genre-matched video.
+ */
+const curateVideoAgentically = async ({
+  topicTitle,
+  contentCategory,
+  roadmapTitle = "",
+  topicId = "",
+  stepTitle = "",
+  excludeIds = [],
+  options = {},
+}) => {
+  const { skipTracing = false, roadmapId = "" } = options;
+  const keyword = getSearchKeyword(topicId, topicTitle);
+  const candidatePool = new Map();
+
+  const tools = [
+    {
+      name: "search_youtube_videos",
+      description:
+        "Search public YouTube videos for a query, returning videoId, title, channelTitle, durationSeconds, and description.",
+      parameters: {
+        type: "object",
+        properties: {
+          query: { type: "string", description: "Targeted YouTube search query" },
+        },
+        required: ["query"],
+      },
+    },
+    {
+      name: "inspect_video_transcript",
+      description:
+        "Fetch a snippet of a YouTube video's spoken transcript (or title/author metadata) to verify technical relevance.",
+      parameters: {
+        type: "object",
+        properties: {
+          videoId: { type: "string", description: "11-char YouTube video ID" },
+        },
+        required: ["videoId"],
+      },
+    },
+  ];
+
+  const toolHandlers = {
+    search_youtube_videos: async ({ query }) => {
+      const found = await searchYouTubeCandidates({
+        query: query || topicTitle,
+        excludeIds,
+        maxResults: 6,
+      });
+      for (const c of found) {
+        if (c.videoId) candidatePool.set(c.videoId, c);
+      }
+      return { count: found.length, candidates: found };
+    },
+    inspect_video_transcript: async ({ videoId }) => {
+      return await fetchYouTubeTranscript(videoId, 1200);
+    },
+  };
+
+  const systemPrompt = `You are an Agentic Educational YouTube Curator.
+Your goal is to find ONE active, public YouTube video matching:
+- Roadmap: "${roadmapTitle}"
+- Step: "${stepTitle}"
+- Topic: "${topicTitle}"
+- Required Style/Genre: "${contentCategory}" (${
+    contentCategory === "conceptual"
+      ? "core principles, why it works, and conceptual explanation"
+      : contentCategory === "hands_on"
+      ? "step-by-step practical demonstration, walkthrough, or hands-on tutorial"
+      : "visual demonstration, clear overview, or illustrated walkthrough"
+  })
+
+Domain rule: Strictly match the topic's real domain (cooking, art, music, science, or software). NEVER inject software/tech jargon like "architecture", "API", or "coding" into non-tech topics.
+
+Instructions:
+1. Call search_youtube_videos with a sharp domain-anchored query. If results are empty or off-topic, refine your query and search again.
+2. Optionally call inspect_video_transcript on a top candidate if the title is ambiguous.
+3. Return strictly valid JSON: { "selectedVideoId": "<id from search results>", "reason": "<short justification>" }`;
+
+  const userPrompt = `Find the best ${contentCategory} YouTube video for "${topicTitle}" in "${roadmapTitle}".`;
+
+  const agentResult = await runReActAgent({
+    systemPrompt,
+    userPrompt,
+    tools,
+    toolHandlers,
+    maxIterations: 4,
+    temperature: 0.1,
+    asJson: true,
+    traceContext: {
+      agentType: "curator",
+      feature: "agentic_youtube_curator",
+      sessionId: roadmapId ? `curator_${roadmapId}` : undefined,
+      skipTracing,
+    },
+  });
+
+  const chosenId = agentResult?.data?.selectedVideoId;
+  const selected =
+    (chosenId && candidatePool.get(chosenId)) || Array.from(candidatePool.values())[0];
+
+  if (!selected) {
+    throw new Error("Agentic curator found no candidates");
+  }
+
+  return {
+    id: selected.videoId,
+    videoId: selected.videoId,
+    contentId: `yt_${selected.videoId}_${keyword.replace(/\s+/g, "_")}_${contentCategory}`,
+    topicId,
+    roadmapId: "",
+    searchKeyword: keyword,
+    title: selected.title,
+    contentLink: `https://www.youtube.com/watch?v=${selected.videoId}`,
+    contentType: contentCategory,
+    contentCategory,
+    durationSeconds: selected.durationSeconds || 300,
+    rankingScore: 100,
+    metadata: {
+      viewCount: selected.viewCount || 0,
+      likeCount: selected.likeCount || 0,
+      channel: selected.channelTitle || "",
+      thumbnail: selected.thumbnail || "",
+      curatorReason: agentResult?.data?.reason || "",
+      agentIterations: agentResult?.meta?.iterations || 1,
+    },
+    isMock: false,
+  };
+};
 
 // YouTube API initialization
 const YOUTUBE_API_KEY = process.env.YOUTUBE_API_KEY;
@@ -16,9 +154,18 @@ const youtube = google.youtube({
  * YouTube Optimized Search Pipeline (Hybrid Gatekeeper Mode)
  * implements Cache-Aside Pattern & Keyword Normalization.
  */
-const searchYouTubeOptimized = async (topicTitle, contentCategory, roadmapTitle = "", topicId = "", stepTitle = "", excludeIds = []) => {
+const searchYouTubeOptimized = async (
+  topicTitle,
+  contentCategory,
+  roadmapTitle = "",
+  topicId = "",
+  stepTitle = "",
+  excludeIds = [],
+  options = {}
+) => {
   const USE_REAL_API = process.env.USE_REAL_API === 'true';
   const keyword = getSearchKeyword(topicId, topicTitle);
+  const { skipDbCache = false, skipTracing = false } = options;
   
   const excludeSet = new Set(excludeIds);
   
@@ -30,43 +177,106 @@ const searchYouTubeOptimized = async (topicTitle, contentCategory, roadmapTitle 
       return await getMockVideos(topicTitle, contentCategory);
   }
 
+  // --- 1B. AGENTIC REACT CURATOR (Primary when enabled) ---
+  if (process.env.USE_AGENTIC_CURATOR !== "false") {
+    try {
+      const { skipDbCache = false } = options;
+      if (!skipDbCache && isDbConnected()) {
+        const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
+        const staleDate = new Date(Date.now() - THIRTY_DAYS);
+        const cachedResults = await Content.find({
+          searchKeyword: keyword,
+          createdAt: { $gt: staleDate },
+        })
+          .sort({ rankingScore: -1 })
+          .lean();
+        const categoryMatch = cachedResults.filter(
+          (v) =>
+            (v.contentCategory === contentCategory || v.contentType === contentCategory) &&
+            !excludeSet.has(v.videoId)
+        );
+        if (categoryMatch.length > 0) {
+          console.log(`[Curator Gateway] ♻️ CACHE HIT for verified content on "${keyword}"`);
+          return categoryMatch.slice(0, 3);
+        }
+      }
+
+      const curated = await curateVideoAgentically({
+        topicTitle,
+        contentCategory,
+        roadmapTitle,
+        topicId,
+        stepTitle,
+        excludeIds,
+        options,
+      });
+
+      if (!skipDbCache && isDbConnected()) {
+        await Content.updateOne(
+          { contentId: curated.contentId },
+          { $set: curated },
+          { upsert: true }
+        );
+      }
+      return [curated];
+    } catch (agentErr) {
+      console.warn(`[Curator Gateway] ⚠️ Agentic curator fell back to pipeline:`, agentErr.message);
+    }
+  }
+
   try {
     // --- 2. CACHE-ASIDE: Check Database ---
-    const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
-    const staleDate = new Date(Date.now() - THIRTY_DAYS);
+    if (!skipDbCache && isDbConnected()) {
+      const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
+      const staleDate = new Date(Date.now() - THIRTY_DAYS);
 
-    const cachedResults = await Content.find({ 
-        searchKeyword: keyword,
-        createdAt: { $gt: staleDate }
-    }).sort({ rankingScore: -1 }).lean();
+      const cachedResults = await Content.find({ 
+          searchKeyword: keyword,
+          createdAt: { $gt: staleDate }
+      }).sort({ rankingScore: -1 }).lean();
 
-    if (cachedResults.length > 0) {
-        const categoryMatch = cachedResults.filter(v => v.contentCategory === contentCategory || v.contentType === contentCategory);
-        if (categoryMatch.length > 0) {
-            console.log(`[Curator Gateway] ♻️ CACHE HIT for verified content on "${keyword}"`);
-            return categoryMatch.slice(0, 3);
-        }
+      if (cachedResults.length > 0) {
+          const categoryMatch = cachedResults.filter(v => v.contentCategory === contentCategory || v.contentType === contentCategory);
+          if (categoryMatch.length > 0) {
+              console.log(`[Curator Gateway] ♻️ CACHE HIT for verified content on "${keyword}"`);
+              return categoryMatch.slice(0, 3);
+          }
+      }
     }
 
     console.log(`[Curator Gateway] 🔍 CACHE MISS. Launching AI Curator for "${topicTitle}"...`);
 
     let searchClustersRaw = [topicTitle];
     try {
-        const queryPrompt = `You are a technical search expert. We need to find the best YouTube video for a learner.
+        const styleGuidance =
+          contentCategory === "conceptual"
+            ? "core principles, why it works, and fundamental concepts (strictly within the topic's own domain)"
+            : contentCategory === "hands_on"
+            ? "step-by-step practical demonstration, tutorial, or hands-on guide"
+            : "visual demonstration, clear overview, or walkthrough";
+
+        const queryPrompt = `You are an educational search expert. Find the best YouTube video for a learner.
         Roadmap: ${roadmapTitle}
         Step: ${stepTitle}
         Sub-Topic: ${topicTitle}
-        Style Needed: ${contentCategory} (Focus on: ${contentCategory === 'conceptual' ? 'theoretical foundations and architecture' : 'practical implementation'})
+        Style Needed: ${contentCategory} (Focus on: ${styleGuidance})
+        Domain Rule: Strictly use natural vocabulary from "${roadmapTitle}". Do NOT add software or engineering jargon like "architecture" or "models" to non-tech subjects.
 
-        Task: Return exactly 3 optimized search queries.
-        Format: Output strictly as a JSON array of strings ONLY.
-        Example: ["RAG architecture flow explained", "how retrieval augmented generation works deep dive"]`;
+        Task: Return exactly 3 optimized YouTube search queries.
+        Format: Output strictly as a valid JSON object ONLY:
+        {"queries": ["query 1", "query 2", "query 3"]}`;
 
         searchClustersRaw = await callLLM({
             systemPrompt: "Search Query Generator",
             userPrompt: queryPrompt,
             temperature: 0.3,
-            asJson: true
+            asJson: true,
+            traceContext: {
+                agentType: "curator",
+                feature: "curator_query_gen",
+                sessionId: options.roadmapId ? `curator_${options.roadmapId}` : undefined,
+                skipTracing,
+            },
         });
     } catch (clusterError) {
         console.warn(`[Curator Gateway] ⚠️ AI Query Generator failed (Rate Limit?). Using Topic Title direct search.`, clusterError.message);
@@ -136,7 +346,7 @@ const searchYouTubeOptimized = async (topicTitle, contentCategory, roadmapTitle 
     // --- 6. THE AUDITOR: Filter and Rank using AI ---
     let auditorErrorMsg = null;
     try {
-        const auditorPrompt = `You are a Technical Curator. Review these ACTIVE YouTube videos and pick the ONE that best matches the topic and style.
+        const auditorPrompt = `You are an Educational Content Curator. Review these ACTIVE YouTube videos and pick the ONE that best matches the topic, domain, and style.
         
         GOAL TOPIC: "${topicTitle}" (Context: ${stepTitle} in ${roadmapTitle})
         REQUIRED STYLE: ${contentCategory}
@@ -144,7 +354,7 @@ const searchYouTubeOptimized = async (topicTitle, contentCategory, roadmapTitle 
         CANDIDATES:
         ${verifiedCandidates.slice(0, 10).map((v, i) => `[${i}] Title: "${v.snippet.title}" Description: "${v.snippet.description.slice(0, 100)}..." Channel: "${v.snippet.channelTitle}"`).join("\n")}
         
-        Identify the index of the best match. It MUST be technically accurate and specifically about the sub-topic. JSON format REQUIRED.
+        Identify the index of the best match. It MUST be accurate for the topic's real domain and specifically about the sub-topic. JSON format REQUIRED.
         If NONE match well, return {"index": -1}.
         Otherwise return {"index": index, "reason": "why this matches"}`;
 
@@ -152,7 +362,13 @@ const searchYouTubeOptimized = async (topicTitle, contentCategory, roadmapTitle 
             systemPrompt: "Technical Auditor (JSON format)",
             userPrompt: auditorPrompt,
             temperature: 0.1,
-            asJson: true
+            asJson: true,
+            traceContext: {
+                agentType: "curator",
+                feature: "curator_auditor",
+                sessionId: options.roadmapId ? `curator_${options.roadmapId}` : undefined,
+                skipTracing,
+            },
         });
 
         if (auditResult && auditResult.index >= 0 && verifiedCandidates[auditResult.index]) {
@@ -168,8 +384,9 @@ const searchYouTubeOptimized = async (topicTitle, contentCategory, roadmapTitle 
         selectedVideo = verifiedCandidates[0];
     }
 
-    if (auditorErrorMsg || !selectedVideo) {
-      if (!selectedVideo) selectedVideo = verifiedCandidates[0];
+    if (!selectedVideo) selectedVideo = verifiedCandidates[0];
+
+    if ((auditorErrorMsg || !selectedVideo) && !skipDbCache && isDbConnected()) {
       
       // PERSIST FALLBACK: Save this result so we don't repeat this search on every refresh!
       try {
@@ -205,7 +422,9 @@ const searchYouTubeOptimized = async (topicTitle, contentCategory, roadmapTitle 
     }
 
     // --- 7. PERSISTENCE ---
-    const durationSeconds = parseISODurationToSeconds(selectedVideo.contentDetails.duration);
+    const durationSeconds = selectedVideo.contentDetails?.duration
+      ? parseISODurationToSeconds(selectedVideo.contentDetails.duration)
+      : (selectedVideo.durationSeconds || 300);
 
     // Robust ID extraction as a final safety net
     const actualId = (typeof selectedVideo.id === 'string') ? selectedVideo.id : (selectedVideo.id?.videoId || selectedVideo.id || "unknown");
@@ -224,19 +443,21 @@ const searchYouTubeOptimized = async (topicTitle, contentCategory, roadmapTitle 
         durationSeconds,
         rankingScore: 100,
         metadata: { 
-            viewCount: Number(selectedVideo.statistics.viewCount || 0), 
-            likeCount: Number(selectedVideo.statistics.likeCount || 0),
+            viewCount: Number(selectedVideo.statistics?.viewCount || 0), 
+            likeCount: Number(selectedVideo.statistics?.likeCount || 0),
             channel: selectedVideo.snippet.channelTitle,
             thumbnail: selectedVideo.snippet.thumbnails?.high?.url || selectedVideo.snippet.thumbnails?.default?.url
         },
         isMock: false
     };
 
-    await Content.updateOne(
-        { contentId: verifiedContent.contentId },
-        { $set: verifiedContent },
-        { upsert: true }
-    );
+    if (!skipDbCache && isDbConnected()) {
+      await Content.updateOne(
+          { contentId: verifiedContent.contentId },
+          { $set: verifiedContent },
+          { upsert: true }
+      );
+    }
 
     return [verifiedContent];
 
@@ -415,4 +636,4 @@ function parseISODurationToSeconds(duration) {
     return hours * 3600 + minutes * 60 + seconds;
 }
 
-module.exports = { searchYouTubeOptimized };
+module.exports = { searchYouTubeOptimized, curateVideoAgentically };

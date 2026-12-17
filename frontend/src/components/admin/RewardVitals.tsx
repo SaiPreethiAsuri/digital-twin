@@ -113,7 +113,7 @@ const RewardVitals: React.FC<RewardVitalsProps> = ({ targetTopicId }) => {
     };
   }, [targetTopicId]);
 
-  if (loading && !vitals) return <div className="vitals-loading">Syncing Telemetry...</div>;
+  if (loading || !vitals) return <div className="vitals-loading">Syncing Telemetry...</div>;
 
   const latest = vitals.latestLogs[0];
 
@@ -202,7 +202,7 @@ const RewardVitals: React.FC<RewardVitalsProps> = ({ targetTopicId }) => {
                       <span className="math-operator">×</span>
                       <div className="math-component">
                         <span className="math-label">dC (Clarity)</span>
-                        <span className={`math-val ${latest.rawDeltas?.dC < 0 ? 'text-error' : 'text-success'}`}>
+                        <span className={`math-val ${(latest.rawDeltas?.dC ?? 0) < 0 ? 'text-error' : 'text-success'}`}>
                           {(latest.rawDeltas?.dC ?? 0)}
                         </span>
                       </div>
@@ -289,7 +289,7 @@ const RewardVitals: React.FC<RewardVitalsProps> = ({ targetTopicId }) => {
                       ) : (
                           <>
                               <strong>Strengthening Required:</strong> 
-                              {latest.rawDeltas?.dC < 0 ? 
+                              {(latest.rawDeltas?.dC ?? 0) < 0 ? 
                                 " The student skimmed (under 60s), triggering a B2 Confusion penalty. This suppressed the total reward, forcing a repeat to ensure depth." : 
                                 " The Rigidity setting (B1) is high. While the user passed, the brain requires multi-style verification to guarantee technical mastery."
                               }
@@ -300,14 +300,14 @@ const RewardVitals: React.FC<RewardVitalsProps> = ({ targetTopicId }) => {
                   
                   {/* Mastery Threshold Indicators */}
                   <div className="threshold-pills mt-3 grid grid-cols-2 gap-2">
-                      <div className={`threshold-pill ${latest.rawDeltas?.dM >= 0.7 ? 'pass' : 'fail'}`}>
+                      <div className={`threshold-pill ${(latest.rawDeltas?.dM ?? 0) >= 0.7 ? 'pass' : 'fail'}`}>
                          <span className="opacity-60 mr-1">Score:</span> {((latest.rawDeltas?.dM || 0) * 100).toFixed(0)}% / 70%
                       </div>
                       <div className={`threshold-pill ${latest.durationSeconds >= 60 ? 'pass' : 'fail'}`}>
                          <span className="opacity-60 mr-1">Time:</span> {latest.durationSeconds}s / 60s
                       </div>
-                      <div className={`threshold-pill ${latest.rawDeltas?.S_t >= 0.8 ? 'pass' : 'fail'}`}>
-                         <span className="opacity-60 mr-1">Style Match:</span> {latest.rawDeltas?.S_t >= 0.8 ? 'YES' : 'NO'}
+                      <div className={`threshold-pill ${(latest.rawDeltas?.S_t ?? 0) >= 0.8 ? 'pass' : 'fail'}`}>
+                         <span className="opacity-60 mr-1">Style Match:</span> {(latest.rawDeltas?.S_t ?? 0) >= 0.8 ? 'YES' : 'NO'}
                       </div>
                       <div className={`threshold-pill ${latest.reward >= 0.5 ? 'pass' : 'fail'}`}>
                          <span className="opacity-60 mr-1">Final R<sub>t</sub>:</span> {latest.reward.toFixed(2)}
@@ -316,6 +316,7 @@ const RewardVitals: React.FC<RewardVitalsProps> = ({ targetTopicId }) => {
               </div>
             </div>
           ) : (
+
             <div className="no-logs">Waiting for telemetry signal...</div>
           )}
 

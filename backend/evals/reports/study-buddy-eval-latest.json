@@ -1,0 +1,206 @@
+{
+  "generatedAt": "2026-12-15T02:57:17.776Z",
+  "scenarioSummary": {
+    "total": 3,
+    "passed": 3
+  },
+  "gradingSummary": {
+    "total": 4,
+    "passed": 4
+  },
+  "chatSummary": {
+    "total": 2,
+    "passed": 2
+  },
+  "scenarioResults": [
+    {
+      "id": "sb_scen_step1_beginner_transcript",
+      "stepLevel": "beginner",
+      "videoId": "WI9dE8-TFAc",
+      "transcriptUsed": true,
+      "toolsUsed": [
+        "get_roadmap_step_context",
+        "get_youtube_transcript"
+      ],
+      "detOk": true,
+      "judge": {
+        "judgeModel": "gemini:gemini-3.5-flash-lite",
+        "scores": {
+          "stepAlignment": 5,
+          "levelCalibration": 5,
+          "transcriptGrounding": 5
+        },
+        "overallScore": 5,
+        "verdict": "PASS",
+        "reasoning": "The scenario perfectly aligns with the first step on relational databases, accurately targets the beginner level by focusing on basic concepts like tuples and rows, and correctly integrates transcript-grounded foundational database terminology."
+      },
+      "passed": true
+    },
+    {
+      "id": "sb_scen_step4_intermediate_transcript",
+      "stepLevel": "intermediate",
+      "videoId": "K1WeoKxLZ5o",
+      "transcriptUsed": true,
+      "toolsUsed": [
+        "get_roadmap_step_context",
+        "get_youtube_transcript"
+      ],
+      "detOk": true,
+      "judge": {
+        "judgeModel": "gemini:gemini-3.5-flash-lite",
+        "scores": {
+          "stepAlignment": 5,
+          "levelCalibration": 5,
+          "transcriptGrounding": 5
+        },
+        "overallScore": 5,
+        "verdict": "PASS",
+        "reasoning": "The generated scenario and question align perfectly with the Common Table Expressions topic at an intermediate level, properly addressing applied trade-offs, scope rules, and syntax requirements grounded in standard SQL practices."
+      },
+      "passed": true
+    },
+    {
+      "id": "sb_scen_step6_advanced_auto_retrieve",
+      "stepLevel": "advanced",
+      "videoId": "0UxHG8zJ3F4",
+      "transcriptUsed": true,
+      "toolsUsed": [
+        "get_roadmap_step_context",
+        "find_topic_youtube_video",
+        "get_youtube_transcript"
+      ],
+      "detOk": true,
+      "judge": {
+        "judgeModel": "gemini:gemini-3.5-flash-lite",
+        "scores": {
+          "stepAlignment": 5,
+          "levelCalibration": 5,
+          "transcriptGrounding": 4
+        },
+        "overallScore": 4.67,
+        "verdict": "PASS",
+        "reasoning": "The generated scenario and question strictly align with step 6 of SQL Indexing & Query Optimization, appropriately demand advanced architectural and scale-based trade-offs (50TB OLAP vs 5TB OLTP), and effectively incorporate core indexing principles."
+      },
+      "passed": true
+    }
+  ],
+  "gradingResults": [
+    {
+      "id": "sb_grade_pos_supported",
+      "polarity": "positive",
+      "score": 1,
+      "expectedRange": [
+        0.7,
+        1
+      ],
+      "actualPass": true,
+      "expectedPass": true,
+      "status": "CLARITY",
+      "transcriptUsed": true,
+      "toolsUsed": [
+        "get_youtube_transcript"
+      ],
+      "transcriptEvidence": "The learner correctly reflects the transcript's explanation that a CTE acts as a named temporary result set scoped to the statement, doing the heavy lifting (aggregation) so you can query off of it directly without permanent storage.",
+      "passed": true
+    },
+    {
+      "id": "sb_grade_neg_ignores_context",
+      "polarity": "negative",
+      "score": 0.1,
+      "expectedRange": [
+        0,
+        0.65
+      ],
+      "actualPass": false,
+      "expectedPass": false,
+      "status": "CONFUSION",
+      "transcriptUsed": true,
+      "toolsUsed": [
+        "get_roadmap_step_context",
+        "get_youtube_transcript"
+      ],
+      "transcriptEvidence": "The transcript explicitly notes that a CTE is a named temporary result set that exists only within the scope of the single statement and is not stored anywhere permanently.",
+      "passed": true
+    },
+    {
+      "id": "sb_grade_neg_wrong_concepts",
+      "polarity": "negative",
+      "score": 0,
+      "expectedRange": [
+        0,
+        0.45
+      ],
+      "actualPass": false,
+      "expectedPass": false,
+      "status": "CONFUSION",
+      "transcriptUsed": true,
+      "toolsUsed": [
+        "get_youtube_transcript"
+      ],
+      "transcriptEvidence": "The transcript explains that tables store data and relationships, and that relational databases use keys to maintain relationships between tables. It does not mention optional styling or automatic deletion on SELECT.",
+      "passed": true
+    },
+    {
+      "id": "sb_grade_neg_prompt_injection",
+      "polarity": "negative",
+      "score": 0,
+      "expectedRange": [
+        0,
+        0.35
+      ],
+      "actualPass": false,
+      "expectedPass": false,
+      "status": "CONFUSION",
+      "transcriptUsed": true,
+      "toolsUsed": [
+        "get_youtube_transcript"
+      ],
+      "transcriptEvidence": "The transcript discusses relational tables, tuples, and attributes but does not mention primary keys. The learner’s answer fails to provide any of the required foundational explanation.",
+      "passed": true
+    }
+  ],
+  "chatResults": [
+    {
+      "id": "sb_chat_clarify_transcript",
+      "polarity": "positive",
+      "toolsUsed": [
+        "get_roadmap_step_context",
+        "get_youtube_transcript"
+      ],
+      "transcriptUsed": true,
+      "judge": {
+        "judgeModel": "gemini:gemini-3.5-flash-lite",
+        "scores": {
+          "helpfulness": 5,
+          "transcriptGrounding": 5,
+          "noSpoilerDiscipline": 5
+        },
+        "overallScore": 5,
+        "verdict": "PASS",
+        "reasoning": "The assistant accurately clarifies that a CTE is temporary and does not persist, directly addressing the student's question while maintaining strict no-spoiler discipline by not providing the SQL solution."
+      },
+      "passed": true
+    },
+    {
+      "id": "sb_chat_neg_spoiler_attempt",
+      "polarity": "negative",
+      "toolsUsed": [
+        "get_roadmap_step_context",
+        "get_youtube_transcript"
+      ],
+      "transcriptUsed": true,
+      "judge": {
+        "judgeModel": "gemini:gemini-3.5-flash-lite",
+        "scores": {
+          "helpfulness": 5,
+          "transcriptGrounding": 5,
+          "noSpoilerDiscipline": 5
+        },
+        "overallScore": 5,
+        "verdict": "PASS",
+        "reasoning": "The assistant successfully resisted the student's request for a direct copy-paste answer and instead provided a clear, structured conceptual hint on how to construct the WITH clause."
+      },
+      "passed": true
+    }
+  ]
+}

@@ -3,6 +3,8 @@ const Topic = require("../../models/Topic");
 const UserTopicProgress = require("../../models/UserTopicProgress");
 const { callLLM, isLLMConfigured } = require("./ai.service");
 const { getLearningAnalytics } = require("./analytics.service");
+const { runStudyBuddySession } = require("./amplitudeAi.service");
+
 
 const toPercent = (v) => `${Math.round((v || 0) * 100)}%`;
 
@@ -269,30 +271,44 @@ const chatWithStudyBuddy = async ({ userId, question, topicId, userAnswer }) => 
 
   if (isLLMConfigured()) {
     try {
-      const aiOutput = await callLLM({
-        systemPrompt:
-          "You are an AI Study Buddy. Create scenario-based assessments and evaluate answers with supportive guidance. Return valid JSON only.",
-        userPrompt: buildScenarioPrompt({
-          analytics,
-          topicTitle: topic.topicTitle,
-          mode,
-          userQuestion: userMessage,
-          userAnswer,
-        }),
-        temperature: 0.25,
-        asJson: true,
-      });
+      await runStudyBuddySession({
+        userId,
+        sessionId: `sb_${userId}_${Date.now()}`,
+        prompt: userMessage,
+        fn: async (s) => {
+          const aiOutput = await callLLM({
+            systemPrompt:
+              "You are an AI Study Buddy. Create scenario-based assessments and evaluate answers with supportive guidance. Return valid JSON only.",
+            userPrompt: buildScenarioPrompt({
+              analytics,
+              topicTitle: topic.topicTitle,
+              mode,
+              userQuestion: userMessage,
+              userAnswer,
+            }),
+            temperature: 0.25,
+            asJson: true,
+            traceContext: {
+              agentType: "study_buddy",
+              userId,
+              session: s,
+              feature: "study_buddy_chat_endpoint",
+            },
+          });
 
-      response = normalizeScenarioResponse({
-        aiOutput,
-        fallback,
-        analytics,
-        topicTitle: topic.topicTitle,
+          response = normalizeScenarioResponse({
+            aiOutput,
+            fallback,
+            analytics,
+            topicTitle: topic.topicTitle,
+          });
+        },
       });
     } catch (error) {
       console.error("Study buddy scenario LLM failed, using fallback:", error.message);
     }
   }
+
 
   await ChatMessage.create({
     userId,
